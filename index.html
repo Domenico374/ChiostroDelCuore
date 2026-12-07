@@ -55,7 +55,7 @@
   body.night #bar button:hover, body.night .card button:hover { background: rgba(38, 36, 52, .9); }
   body.night .card, body.night #intro div { background: rgba(36, 34, 50, .93); border-color: rgba(236, 226, 207, .14); }
   body.night .card input { background: rgba(22, 21, 32, .8); color: #f1e8d6; border-color: rgba(236, 226, 207, .25); }
-  @media (max-width: 520px) { #bar button { font-size: 14px; padding: 9px 13px; } }
+  @media (max-width: 900px) { #bar { gap: 6px; } #bar button { font-size: 14px; padding: 9px 13px; } }
   /* preghiere: Angelus al centro, Rosario in alto */
   .card .lbl { display: block; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; opacity: .55; margin: 0 0 10px; }
   #pray { width: min(520px, 92vw); max-height: 84vh; overflow: auto; }
@@ -69,6 +69,42 @@
   #ros .opts button { padding: 8px 14px; font-size: 14px; }
   body.rosary #bar { display: none; }
   body.rosary #toast { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); }
+  /* la Parola e i canti */
+  #libro { width: min(580px, 94vw); max-height: min(84vh, 760px); overflow: auto; padding: 20px 24px 18px;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+  #libro .tabs { display: flex; gap: 6px; justify-content: center; margin: 0 0 18px; flex-wrap: wrap; }
+  #libro .tabs button { padding: 7px 14px; font-size: 14px; }
+  #libro .tabs button.on { border-color: var(--lit, #6a3d86); border-width: 1.5px; font-style: italic; }
+  #libro h2 { margin: 0 0 4px; }
+  #libro .sub { font-style: italic; opacity: .7; margin: 0 0 16px; font-size: 15px; }
+  #libro .verse { font-size: 20px; line-height: 1.55; font-style: italic; margin: 6px 0 12px; }
+  #libro .ref { font-size: 13px; opacity: .6; letter-spacing: .04em; margin: 0 0 20px; }
+  #libro .ps { text-align: left; font-size: 16.5px; line-height: 1.6; margin: 0 0 16px; }
+  #libro .ps p { margin: 0 0 .55em; }
+  #libro .ps sup { font-size: 10px; opacity: .45; margin-right: 4px; }
+  #libro .ps .gl { font-style: italic; margin-top: 1em; opacity: .85; }
+  #libro .list { display: grid; gap: 6px; text-align: left; margin: 0 0 14px; }
+  #libro .list button { text-align: left; white-space: normal; border-radius: 10px; padding: 9px 14px; line-height: 1.35; }
+  #libro .list small { display: block; font-size: 12px; opacity: .55; letter-spacing: .04em; }
+  #libro .sec { font-size: 11px; letter-spacing: .25em; text-transform: uppercase; opacity: .5; margin: 10px 0 6px; text-align: left; }
+  #libro .opts { flex-wrap: wrap; }
+  #libro a.btn { font: inherit; font-size: 15px; color: inherit; text-decoration: none; display: inline-block;
+    background: rgba(250, 244, 232, .72); border: 1.5px solid var(--lit, #6a3d86); border-radius: 999px; padding: 10px 20px; }
+  body.night #libro a.btn { background: rgba(38, 36, 52, .62); }
+  #libro .info { line-height: 1.55; margin: 0 0 14px; }
+  #libro .play { display: flex; align-items: center; gap: 12px; margin: 4px 0 16px; }
+  #libro .play button { min-width: 7.5em; }
+  #libro .bar { flex: 1; height: 4px; background: rgba(91, 70, 54, .18); border-radius: 2px; overflow: hidden; cursor: pointer; }
+  #libro .bar i { display: block; height: 100%; width: 0; background: var(--lit, #6a3d86); }
+  body.night #libro .bar { background: rgba(236, 226, 207, .2); }
+  #libro .time { font-size: 12px; opacity: .6; min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+  #libro .lyr { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; text-align: left; font-size: 15px; line-height: 1.5; margin: 0 0 14px; }
+  #libro .lyr p { margin: 0 0 .7em; }
+  #libro .lyr .la { font-style: italic; }
+  @media (max-width: 560px) { #libro .lyr { grid-template-columns: 1fr; gap: 4px; } #libro .lyr .it { opacity: .8; } }
+  #libro .cred { font-size: 12px; opacity: .55; line-height: 1.45; margin: 4px 0 14px; }
+  #libro .cred a { color: inherit; }
+  body.libro #bar { display: none; }
 </style>
 </head>
 <body>
@@ -83,9 +119,12 @@
   <button id="bLume">accendi un lume</button>
   <button id="bRosario">rosario</button>
   <button id="bAngelus">angelus</button>
+  <button id="bParola">la Parola</button>
+  <button id="bCanti">canti</button>
   <button id="bSuoni"></button>
 </div>
 <div id="panel" class="card" hidden></div>
+<div id="libro" class="card" hidden></div>
 <div id="pray" class="card" hidden></div>
 <div id="ros" class="card" hidden>
   <small class="lbl" id="rosLbl"></small>
@@ -480,6 +519,48 @@
       g.fillStyle = '#1b1917';
       g.beginPath(); g.arc(s.x, s.y, L.cs * .38, 0, Math.PI * 2); g.fill();
     });
+
+    // il leggio con la Bibbia aperta, nel portico di sinistra
+    drawLectern(g);
+  }
+
+  function lectern() {
+    const { f0, wk, m } = L, w = Math.min(clamp(m * .085, 34, 64), wk * .82);
+    return { x: f0 + wk * .5, y: H * .5, w, h: w * .7 };
+  }
+  function drawLectern(g) {
+    const { x, y, w, h } = lectern();
+    // il piano inclinato di legno
+    g.save(); shadow(g, 1, 7);
+    const lg = g.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+    lg.addColorStop(0, '#7a4f2e'); lg.addColorStop(1, '#5a3820');
+    g.fillStyle = lg;
+    g.beginPath();
+    g.moveTo(x - w * .5, y - h * .5); g.lineTo(x + w * .5, y - h * .5);
+    g.lineTo(x + w * .44, y + h * .5); g.lineTo(x - w * .44, y + h * .5); g.closePath(); g.fill();
+    g.restore();
+    g.fillStyle = '#4a2e1a'; g.fillRect(x - w * .46, y + h * .38, w * .92, h * .1);
+    // il libro aperto: due pagine
+    const bw = w * .4, bh = h * .7, by = y - h * .4;
+    [-1, 1].forEach(s => {
+      const pg = g.createLinearGradient(x, 0, x + s * bw, 0);
+      pg.addColorStop(0, '#d9cdb2'); pg.addColorStop(.25, '#f4ecd9'); pg.addColorStop(1, '#efe5cf');
+      g.fillStyle = pg;
+      g.beginPath();
+      g.moveTo(x, by + bh * .04); g.quadraticCurveTo(x + s * bw * .5, by - bh * .05, x + s * bw, by);
+      g.lineTo(x + s * bw, by + bh); g.quadraticCurveTo(x + s * bw * .5, by + bh * .94, x, by + bh * 1.03); g.closePath(); g.fill();
+      // righe di testo
+      g.strokeStyle = 'rgba(90, 70, 50, .32)'; g.lineWidth = Math.max(.6, w * .012);
+      for (let i = 1; i < 7; i++) {
+        const ly = by + bh * (.12 + i * .11), x0 = x + s * bw * .14, x1 = x + s * bw * (i === 1 ? .55 : .86);
+        g.beginPath(); g.moveTo(x0, ly); g.lineTo(x1, ly); g.stroke();
+      }
+      // capolettera rosso
+      if (s < 0) { g.fillStyle = '#9b2a24'; g.fillRect(x - bw * .86, by + bh * .12, bw * .12, bh * .13); }
+    });
+    // il segnalibro del colore liturgico
+    g.fillStyle = LIT.color === COL.bianco ? '#c9a23f' : LIT.color;
+    g.fillRect(x + bw * .08, by + bh * .9, w * .045, h * .32);
   }
 
   function perimeter(pts, step) {
@@ -1093,6 +1174,7 @@
     const first = !entered;
     initAudio();
     if (!panel.hidden) { panel.hidden = true; panel.innerHTML = ''; return; }
+    if (!libroEl.hidden) { closeLibro(); return; }
     if (first) return;
     if (ros) { rosStep(1); return; }
     if (!prayEl.hidden) { prayNext(); return; }
@@ -1122,6 +1204,8 @@
       else toast(LIT.name + '.', 3500);
       return;
     }
+    const lc = lectern();
+    if (Math.abs(x - lc.x) < lc.w * .7 && Math.abs(y - lc.y) < lc.h * .8) { bell(659, .03); openParola('oggi'); return; }
     const d = L.door;
     if (Math.abs(x - d.x) < d.w * .65 && y < L.f0 + L.wk * .8 && y > L.R - 6) {
       bell(330, .04);
@@ -1401,6 +1485,273 @@
     g.fillRect(c.x - cw / 2, c.y, cw, cl);
     g.fillRect(c.x - cl * .33, c.y + cl * .26, cl * .66, cw);
   }
+
+  // I Salmi nella traduzione di mons. Antonio Martini (1769-1781), di pubblico dominio.
+  // Numerazione del Martini (greca e latina) in m, quella ebraica di oggi in n.
+  const SALMI = [
+    { m: 15, n: 16, t: "Salvami, o Signore", tema: "fiducia", tempi: [], skip: [],
+      v: ["Salvami, o Signore, perocché in te ho posta la mia speranza:","Ho detto al Signore: Tu se’ il mio Dio, e de’ miei beni non hai bisogno.","A pro de’ santi, che sono nella terra di lui adempiè egli mirabilmente ogni mia volontà.","Eran moltiplicate le loro miserie: dietro a queste camminavano velocemente. Non convocherò le loro adunanze di sangue, né rammenterò i loro nomi colle mie labbra.","Il Signore è la porzione di mio retaggio, e del mio calice: tu se’ quegli, che a me restituirai la mia eredità.","La sorte è caduta per me sopra le cose migliori: e certamente la mia eredità è preziosa per me.","Benedirò il Signore, che a me dà consiglio: e di più ancor nella notte il mio cuore mi istruì.","Io antivedeva sempre dinanzi a me il Signore, perché egli si sta alla mia destra, affinchè io non sia smosso.","Per questo rallegrassi il mio cuore, ed esultò la mia lingua: anzi anche la carne mia riposerà nella speranza.","Perocché tu non abbandonerai l’anima mia nell’inferno: né permetterai, che il tuo santo vegga la corruzione.","Mi facesti conoscere le vie della vita, mi ricolmerai di allegrezza colla tua faccia: delizie eterne sono alla tua destra."] },
+    { m: 22, n: 23, t: "Il Signore mi governa", tema: "fiducia", tempi: [], skip: [],
+      v: ["Il Signore mi governa, e niuna cosa a me mancherà:","Egli mi ha posto in luoghi di pascolo abbondante. Mi ha condotto a un’acqua, che riconforta:","Richiamò a se l’anima mia. Mi ha condotto pe’ sentieri della giustizia per amore del suo nome.","Imperocché quand’anche io camminassi in mezzo all’ombra di morte, non temerò disastri, perché meco sei tu. La tua verga stessa, e il tuo bastone mi han consolato.","Hai imbandita dinanzi a me una mensa, in faccia di quelli, che mi perseguitano. Hai asperso il mio capo di unguento; ma quanto è mai buono il mio calice esilarante!","E la tua misericordia mi seguirà, per tutti i giorni della mia vita. Affinchè io abiti nella casa del Signore pe’ lunghi giorni."] },
+    { m: 24, n: 25, t: "A te, o Signore, innalzai l’anima mia", tema: "attesa", tempi: ["avvento"], skip: [],
+      v: ["A te, o Signore, innalzai l’anima mia:","Dio mio, in te confido, non abbia io da arrossire.","Né mi deridano i miei nemici; imperocché tutti coloro, che ti aspettano non rimarranno confusi.","Siano confusi tutti coloro, che invano commettono l’iniquità. Mostrami le tue vie, o Signore, e insegnami i tuoi sentieri.","Fa ch’io cammini nella tua verità, e ammaestrami, perché tu se’ il Dio mio Salvatore, e te ho io aspettato tutto il giorno.","Ricordati di tue misericordie, o Signore, delle tue misericordie, che furono ne’ secoli addietro.","Non ti ricordare de’ delitti di mia giovinezza, né delle mie ignoranze. Secondo la tua misericordia abbi memoria di me, o Signore, per la tua benignità.","Il Signore è buono, e giusto; per questo ei darà a’ peccatori la legge della via da tenere.","Condurrà gli umili alla giustizia; insegnerà le sue vie ai mansueti.","Tutte le vie del Signore (sono) misericordia, e verità per coloro, che cercano il testamento di lui, e i suoi comandamenti.","Pel nome tuo, o Signore, tu perdonerai il mio peccato; perché egli è grande.","Che uomo è quello, che teme il Signore? (Dio) ha data a lui la legge della via, ch’egli elesse.","L’anima di lui sarà nella copia de’ beni, e la stirpe di lui avrà in retaggio la terra.","Il Signore è sostegno di color che lo temono; e il testamento di lui è per essere ad essi manifestato.","Gli occhi miei sempre rivolti al Signore; perché egli trarrà dal laccio i miei piedi.","A me volgi il tuo sguardo, e abbi pietà di me, perché io son solo, e son povero.","Le tribolazioni del mio cuore sono moltiplicate: tu mi libera da’ miei affanni.","Mira la mia abbiezione, e le mie pene, e perdona tutti li miei peccati.","Pon mente a’ miei nemici, come son molti di numero, e ingiustamente mi odiano.","Custodisci l’anima mia, e dammi salute: non abbia io da arrossire, perché ho sperato in te.","Gli innocenti, e quelli di retto cuore si sono uniti con me, perché io ti ho aspettato.","O Dio, libera Israele da tutte le sue afflizioni."] },
+    { m: 26, n: 27, t: "Il Signore mia luce, e mia salute", tema: "fiducia", tempi: [], skip: [],
+      v: ["Il Signore mia luce, e mia salute: chi ho io da temere? Il Signore difende la mia vita: chi potrà farmi tremare?","Nel mentre che i cattivi mi vengon sopra per divorar le mie carni. Questi nemici miei, che mi affliggono, eglino stessi hanno inciampato, e sono caduti.","Quando io avrò contro di me degli eserciti attendati, il mio cuore non temerà. Quando si verrà a battaglia contro di me, in questo io porrò mia speranza.","Una sola cosa ho domandato al Signore; questa io cercherò; che io possa abitare nella casa del Signore per tutti i giorni della mia vita: Affine di vedere il gaudio del Signore, frequentando il suo tempio.","Imperocché egli mi ha ascoso nel suo tabernacolo, nel giorno delle sciagure mi pose al coperto nell’intimo del suo tabernacolo.","Sopra di un’alta pietra mi trasportò, e adesso ha innalzata la mia testa, sopra de’ miei nemici. Starò intorno a lui immolando sacrifizj nel suo tabernacolo al suon delle trombe: canterò, e salmeggerò lodando il Signore.","Esaudisci, o Signore, la voce mia, colla quale ti ho invocato: abbi misericordia di me, ed esaudiscimi.","Con te parlò il cuor mio; gli occhi miei ti hanno cercato: la tua faccia cercherò io, o Signore.","Non rivolgere la tua faccia da me, non ritirarti per isdegno dal servo tuo. Sii tu mio aiuto, non mi abbandonare, e non disprezzarmi o Dio mio Salvatore.","Perché il padre mio, e la madre mia mi hanno abbandonato: ma il Signore si è preso cura di me.","Ponimi davanti, o Signore, la legge della tua via, e per riguardo a’ nemici miei guidami pel diritto sentiero.","Non abbandonarmi ai desiderj di coloro, che mi perseguitano, dopodichè si son presentati contro di me dei testimonj falsi, e l’iniquità si inventò delle menzogne.","Credo, che io vedrò i beni del Signore nella terra de’ vivi.","Aspetta il Signore, diportati virilmente, e prenda vigore il cuor tuo, e aspetta pazientemente il Signore."] },
+    { m: 33, n: 34, t: "In ogni tempo io benedirò il Signore", tema: "lode e grazie", tempi: [], skip: [],
+      v: ["In ogni tempo io benedirò il Signore; le laudi di lui saran sempre nella mia bocca.","Nel Signore si glorierà l’anima mia: ascoltino gli umili, e si consolino.","Esaltate meco il Signore, ed esaltiamo insieme il nome di lui.","Cercai il Signore, e mi esaudì: e mi trasse fuori di tutte le mie tribolazioni.","Accostatevi a lui, e sarete illuminati, e i vostri volti non avran confusione.","Questo povero alzò le grida, e il Signore lo esaudì, e lo trasse fuori di tutte le sue tribolazioni.","Calerà l’Angelo del Signore intorno a color, che lo temono, e li libererà.","Gustate, e fate sperienza, come soave sia il Signore: beato l’uomo, che spera in lui.","Santi tutti del Signore, temetelo; imperocché non manca nulla a color, che lo temono.","I ricchi si trovarono in bisogno, e patiron la fame: ma a coloro, che temono il Signore non mancherà nissun bene.","Venite, o figliuoli, ascoltatemi, vi insegnerò a temere il Signore.","Chi è colui, che ama la vita; e desidera di vedere de’ buoni giorni?","Custodisci pura da ogni male la tua lingua, e le tue labbra non parlino con inganno.","Fuggi il male, e opera il bene; cerca la pace, e valle appresso.","Gli occhi del Signore sopra de’ giusti, e le orecchie di lui tese alle loro orazioni.","Ma la faccia del Signore irata inverso di coloro, che fanno il male, per isterminare dal mondo la lor memoria.","Alzaron le grida i giusti, e il Signore gli esaudì, e liberolli da tutte le loro tribolazioni.","Il Signore sta dappresso a coloro, che hanno il cuore afflitto, e agli umili di spirito darà salute.","Molte le tribolazioni de’ giusti; e da tutte queste li trarrà il Signore.","Di tutti i loro ossi ha cura il Signore; uno di questi non sarà fatto in pezzi.","Pessima la morte de’ peccatori; e quelli, che odiano il giusto saran delusi.","Il Signore riscatterà le anime de’ servi suoi, e non saranno delusi tutti quei, che sperano in lui."] },
+    { m: 41, n: 42, t: "Come il cervo desidera le fontane", tema: "desiderio di Dio", tempi: ["quaresima"], skip: [],
+      v: ["Come il cervo desidera le fontane di acqua, così te desidera, o Dio, l’anima mia.","L’anima mia ha sete di Dio forte, viva: e quando sarà che io venga, e mi presenti dinanzi alla faccia di Dio?","Mio pane furono le mie lagrime, e notte e giorno, mentre a me si diceva: Il Dio tuo dov’è.","Tali cose teneva io in memoria: ma dilatai in me l’anima mia; perocché io passerò al luogo del tabernacolo ammirabile, fino alla casa di Dio: Dove voci di esultazione, e di laude, festosi suoni di que’, che sono al banchetto.","Perché mai, o anima mia, se’ tu afflitta, e perché mi conturbi? Spera in Dio, perocché ancora canterò le laudi di lui, salute della mia faccia e mio Dio.","Dentro di me è turbata l’anima mia: per questo mi ricorderò di te nel paese, che è dal Giordano fino a Ermon, e alla piccola collina.","L’abisso chiama l’abisso al rumore delle tue cataratte. Tutte le tue procelle, e i tuoi flutti son passati sopra di me.","Nel giorno il Signore ordinerà, che venga la sua misericordia: e la notte a lui darò laude. Meco avrò l’orazione a Dio, che è mia vita:","Dirò a Dio: Tu se’ mio aiuto: Perché ti se’ scordato di me, e perché vo io contristato, mentre il nimico mi affligge?","Mentre sono spezzate le ossa mie dicono a me improperj que’ nemici, che mi perseguitano: Dicendomi ogni di: Dov’è il tuo Dio?","Anima mia, perché ti rattristi, e ti conturbi? Spera in Dio, perocché ancora canterò le lodi di lui, salute della mia faccia, e Dio mio."] },
+    { m: 50, n: 51, t: "Abbi misericordia di me, o Dio", tema: "perdono", tempi: ["quaresima"], skip: [],
+      v: ["Abbi misericordia di me, o Dio, secondo la grande tua misericordia.","E secondo le molte operazioni di tua misericordia scancella la mia iniquità.","Lavami ancor più dalla mia iniquità, e mondami dal mio peccato;","(Perocché io conosco la mia iniquità, e il mio peccato mi sta sempre davanti;","Contro di te solo peccai, e il male feci dinanzi a te): affinchè tu sii giustificato nelle tue parole, e riporti vittoria quando se’ chiamato in giudizio.","Imperocché ecco, che io nelle iniquità fui conceputo, e ne’ peccati mi concepì la mia madre.","Ed ecco, che tu hai amato la verità, tu svelasti a me gli ignoti, e occulti misteri di tua sapienza.","Tu mi aspergerai coll’issopo, e sarò mondato: mi laverai, e diverrò bianco più, che la neve.","Mi farai sentir parola di letizia, di gaudio, e le ossa umiliate tripudieranno.","Rivolgi la tua faccia da’ miei peccati, e cancella tutte le mie iniquità.","In me crea, o Dio, un cuor mondo, e lo spirito retto rinnovella nelle mie viscere.","Non rigettarmi dalla tua faccia, e non togliere da me il tuo santo Spirito,","Rendimi la letizia del tuo Salvatore, e per mezzo del benefico Spirito tu mi conforta.","Insegnerò le tue vie agli iniqui, e gli empj a te si convertiranno.","Liberami dal reato del sangue, o Dio, Dio di mia salute, e la mia lingua canterà con gaudio la tua giustizia.","Signore, tu aprirai le mie labbra, la mia bocca annunzierà le tue lodi.","Imperocché se un sagrifizio tu avessi voluto, lo avrei offerto: tu non ti compiacerai degli olocausti.","Sagrifizio a Dio lo spirito addolorato: il cuore contrito, e umiliato non disprezzerai tu, o Dio.","Colla buona volontà tua sii benefico, o Signore, verso Sionne, affinchè stabilite siano le mura di Gerusalemme.","Tu accetterai allora il sagrifizio di giustizia, le obblazioni, e gli olocausti: allora porranno de’ vitelli sul tuo altare."] },
+    { m: 62, n: 63, t: "Dio, Dio mio, a te io aspiro", tema: "il mattino", tempi: [], skip: [9,10,11],
+      v: ["DIO, Dio mio, a te io aspiro al primo apparir della luce. Di te ha sete l’anima mia: in quante maniere ha sete di te la mia carne!","In una terra deserta, che vie non ha, ed è mancante di acque, mi presentai a te come nel santuario, per contemplare la tua potenza, e la tua gloria.","Perocché miglior delle vite ell’è la tua misericordia: a te le labbra mie daran laude.","Quindi io ti benedirò nella mia vita, e nel nome tuo alzerò le mie mani.","Sia come ingrassata, e impinguata l’anima mia: e con voci di giubilo te loderà la mia bocca.","Se io mi son ricordato di te nel mio letto al bel mattino, mediterò sopra di te:","Perocché mio aiuto se’ tu.","E all’ombra dell’ali tue io esulterò: dietro a te va anelando l’anima mia: la tua destra mi ha sostenuto.","Eglino però indarno cercano la mia vita: entreranno nelle cupe viscere della terra,","Saranno dati in poter della spada, saran preda delle volpi.","Ma il re in Dio si allegrerà: avranno laude tutti coloro, che per lui giurano; perché è stata chiusa la bocca di coloro, che parlavano iniquamente."] },
+    { m: 83, n: 84, t: "Quanto amabili sono i tuoi tabernacoli", tema: "la casa di Dio", tempi: [], skip: [],
+      v: ["Quanto amabili sono i tuoi tabernacoli, o Signor degli eserciti! l’anima mia si consuma pel desiderio di tua magione.","Il cuor mio, e la mia carne esultano in Dio vivo.","Perocché la passera si trova una casa, e la tortorella un nido dove riporre i suoi parti.","I tuoi altari, Signor degli eserciti, mio re, e mio Dio.","Beati coloro, che abitano nella tua casa, o Signore: ti loderanno in perpetuo.","Beato l’uomo, la fortezza del quale è in te: egli nella valle di lagrime ha disposte in cuor suo le ascensioni fino al luogo, cui egli si fece.","Perocché li benedirà il legislatore: andranno di virtù in virtù: ad essi si rivelerà il Dio degli dei in Sionne.","Signore Dio degli eserciti, esaudisci la mia orazione: porgi le tue orecchie, o Dio di Giacobbe.","Volgi il tuo sguardo, o Dio protettor nostro, e mira la faccia del tuo Cristo.","Imperocché val più un sol giorno nella tua casa, che mille altrove.","Mi sono eletto di essere abbietto nella casa del mio Dio piuttosto, che abitare ne’ padiglioni de’ peccatori.","Imperocché il Signore ama la misericordia, e la verità: il Signore darà la grazia, e la gloria.","Ei non priverà dei beni coloro, che camminano nell’innocenza: Signore degli eserciti, beato l’uomo, che spera in te."] },
+    { m: 84, n: 85, t: "Signore, tu hai voluto bene alla tua terra", tema: "attesa", tempi: ["avvento"], skip: [],
+      v: ["Signore, tu hai voluto bene alla tua terra, tu hai tolta la schiavitù di Giacobbe.","Tu hai rimessi i peccati del popol tuo: hai ricoperti tutti i loro peccati.","Hai raddolcito tutto il tuo sdegno: hai sedato il furore di tua indignazione.","Convertici, o Dio nostro Salvatore, e rimovi da noi l’ira tua.","Sarai tu irato con noi in eterno? o prolungherai l’ira tua di generazione in generazione?","O Dio, tu volgendoti a noi ci renderai la vita: e il popol tuo in te si rallegrerà.","Fa vedere a noi, o Signore, la tua misericordia, e dà a noi la tua salute.","Fa ch’io ascolti quello, che meco parlerà il Signore Dio, perocché egli parlerà di pace col popol suo,","E co’ suoi santi, e con quelli, che al cuor loro ritornano.","Certamente la salute di lui è vicina a color, che lo temono: e abiterà nella nostra terra la gloria.","La misericordia, e la verità si sono incontrate insieme: si son dato il bacio la giustizia, e la pace.","La verità spuntò dalla terra, e dal cielo ci ha mirati la giustizia.","Perocché darà il Signore la sua benignità, e la nostra terra produrrà il suo frutto.","La giustizia camminerà dinanzi a lui, e porrà nella retta strada i suoi passi."] },
+    { m: 90, n: 91, t: "Colui, che riposa nell’aiuto dell’Altissimo", tema: "la sera", tempi: [], skip: [],
+      v: ["Colui, che riposa nell’aiuto dell’Altissimo, viverà sotto la protezione del Dio del cielo.","Egli dirà al Signore: Mio difensore se’ tu, e mio asilo: egli è il mio Dio, in lui spererò;","Imperocché egli dal laccio de’ cacciatori, e da dure cose mi ha liberato.","De’ suoi omeri farà ombra a te, e sotto le ali di lui avrai fidanza.","La sua verità ti coprirà come scudo per ogni parte; non temerai i notturni spaventi:","Non di giorno la saetta volante, non l’avversiere, che va attorno nelle tenebre, non gli assalti del demonio del mezzogiorno.","Mille cadranno al tuo fianco, e dieci mila alla tua destra: ma nissuna saetta a te si accosterà.","Ma tu co’ tuoi proprj occhi osserverai, e vedrai il contraccambio renduto a’ peccatori.","E dirai: Tu se’, o Signore la mia speranza: e che per tuo rifugio hai scelto l’Altissimo.","Non si accosterà a te il male, e alla tua casa non accosterassi flagello.","Imperocché egli ha commessa di te la cura a’ suoi Angeli; ed eglino in tutte le vie tue saran tuoi custodi.","Ti sosterranno colle lor mani, affinchè sgraziatamente tu non urti col tuo piede nel sasso.","Camminerai sopra l’aspide, e sopra il basilisco: e calpesterai il leone, e il dragone.","Perché egli ha sperato in me, io lo libererò: lo proteggerò, perché ha conosciuto il mio nome.","Alzerà a me la voce, e io lo esaudirò: con lui son io nella tribolazione, ne lo trarrò, e lo glorificherò.","Lo sazierò di lunghi giorni, e farogli vedere il Salvatore che vien da me."] },
+    { m: 95, n: 96, t: "Cantate al Signore un nuovo cantico", tema: "lode e grazie", tempi: ["natale"], skip: [],
+      v: ["Cantate al Signore un nuovo cantico: terra tutta canta il Signore.","Cantate il Signore, e benedite il nome di lui, annunziate ogni giorno la salute recata da lui.","Annunziate la gloria di lui tralle genti, e le sue meraviglie a tutti i popoli.","Imperocché il Signore è grande, grandemente laudabile: egli è terribile sopra tutti gli dei:","Imperocché tutti gli dei delle genti sono demonj: ma il Signore ha creati i cieli.","La gloria, e lo splendore sono intorno a lui: la santità, e la magnificenza nel suo santuario.","Presentate al Signore, voi famiglie delle nazioni, presentate al Signore gloria, ed onore: presentate al Signore gloria qual conviensi al suo nome.","Prendete le ostie, ed entrate nell’atrio di lui: adorate il Signore nel santo atrio di lui.","Dinanzi a lui stia in timore, e tremore tutta quanta la terra: dite tralle nazioni: Il Signore ha preso possesso del regno.","Imperocché egli ha emendata la terra, la quale non sarà smossa: egli giudicherà i popoli con equità.","Rallegrinsi i cieli, ed esulti la terra: il mare sia in movimento con tutte le cose ond’egli è ripieno: tripudieranno le campagne, e tutto quello, che in esse si trova.","Allora esulteranno tutti gli alberi delle selve dinanzi al Signore, perché è venuto, perché venuto egli è a governare la terra.","Governerà la terra con equità; governerà i popoli secondo la sua verità."] },
+    { m: 97, n: 98, t: "Perché mirabili cose egli ha fatto", tema: "lode e grazie", tempi: ["natale"], skip: [],
+      v: ["Cantate al Signore un cantico nuovo, perché mirabili cose egli ha fatto.","La destra di lui, e il suo braccio santo si operarono la salute.","Il Signore ha manifestata la sua salute: ha rivelata la sua giustizia agli occhi delle nazioni.","Si è ricordato della sua misericordia, e della sua verità a favor della casa di Israele. Gli ultimi confini della terra hanno tutti veduto la salute del nostro Dio.","Canti con giubilo laude a Dio tutta quanta la terra: cantate, ed esultate al suono de’ musicali strumenti.","Cantate cantici al Signore sopra la cetra, sulla cetra, e sul saltero, al suono di trombe di metallo, e di buccine.","Cantate con voci di giubilo alla presenza del Signore, che è Re: sia in movimento il mare, e tutto quello, che lo riempie, la terra tutta, e quelli, che l’abitano.","I fiumi batteranno le mani: i monti eziandio esulteranno dinanzi al Signore: perché egli è venuto a governare la terra.","Egli governerà la terra con giustizia, e i popoli con equità."] },
+    { m: 99, n: 100, t: "Canti con giubilo le lodi di Dio", tema: "lode e grazie", tempi: [], skip: [],
+      v: ["Canti con giubilo le lodi di Dio tutta quanta la terra: servite il Signore con allegrezza.","Presentatevi al cospetto di lui con esultazione.","Sappiate, che il Signore egli è Dio: egli ci ha fatti, e noi stessi non ci siam fatti da noi.","Voi suo popolo, e pecorelle de’ suoi paschi entrate nelle sue porte con canti di laude, nella sua casa con inni, e rendete a lui grazie.","Lodate il suo nome, perché dolce è il Signore: eterna ell’è la sua misericordia, e la sua verità si mantiene per tutte le generazioni."] },
+    { m: 102, n: 103, t: "Benedici, o anima mia, il Signore", tema: "lode e grazie", tempi: [], skip: [],
+      v: ["Benedici, o anima mia il Signore, e tutte le mie interiora (benedicano) il nome santo di lui.","Benedici, o anima mia il Signore, e non volere scordarti d’alcuno de’ suoi benefizj.","Egli, che perdona tutte le tue iniquità, che tutte sana le tue infermità.","Che riscatta la tua vita da morte: e di misericordie ti circonda, e di grazie.","Che sazia co’ beni suoi il tuo desiderio: si rinnovellerà com’aquila la tua giovinezza.","Il Signore fa misericordia, e fa ragione a tutti quei, che soffrono ingiuria:","fe’ conoscere le sue vie a Mosè, le sue volontadi a’ figliuoli d’Israele.","Il Signore misericordioso, e benigno: paziente, e misericordioso grandemente.","Non sarà irato per sempre, e non minaccierà eternamente.","Non ha fatto a noi secondo i nostri peccati, nè ci ha data retribuzione secondo le nostre iniquità.","Imperocché quanto è alto il cielo dalla terra, tanto egli ha fatta grande la sua misericordia verso di quei, che lo temono.","Quanto è lontano l’Oriente dall’Occidente, tanto egli ha rimossi da noi i nostri peccati.","Come un padre ha compassione de’ figliuoli, così il Signore ha avuto compassione di quei, che lo temono, perché egli conosce di che siamo formati.","Si è ricordato, che noi siam polvere: i giorni dell’uomo sono come l’erba: egli sboccerà come il fiore dal campo.","Imperocché lo spirito sarà in lui di passaggio, ed ei più non sarà: e non discernerà più il luogo dov’era.","Ma la misericordia del Signore ab eterno, e fino in eterno sopra color, che lo temono,","E la giustizia di lui sopra i figliuoli de’ figliuoli di quelli, che mantengono la sua alleanza;","E de’ comandamenti di lui si ricordano per adempirli.","Il Signore ha preparato in cielo il suo trono, e al regno di lui tutti saranno soggetti.","Benedite il Signore voi tutti, Angeli di lui, possenti in virtù, esecutori di sua parola, ubbidienti alla voce de’ suoi comandi.","Benedite il Signore voi schiere di lui tutte quante: ministri di lui, che fate la sua volontà.","Voi opere di Dio quante siete in qualunque luogo del suo impero benedite il Signore: benedici il Signore, o anima mia."] },
+    { m: 103, n: 104, t: "Quanto grandiose son le opere tue", tema: "il creato", tempi: ["pasqua"], skip: [],
+      v: ["Benedici il Signore, o anima mia: Signore Dio mio, tu ti se’ glorificato potentemente.","Ti se’ rivestito di gloria, e di splendidezza: cinto di luce come di veste.","Tu stendi il cielo come un padiglione, e di acque cuopri la parte sua superiore.","Tu, che monti sopra le nuvole, o cammini sull’ali de’ venti.","Che i tuoi Angeli fai (come) venti, e i tuoi ministri fuoco fiammante.","Tu, che la terra fondasti sopra la propria stabilità: ella non varierà di sito giammai.","L’abisso quasi veste la cinge: si innalzeranno le acque sopra de’ monti.","Alle tue minacce elleno fuggiranno: si atterriranno al tuono della tua voce.","Si alzano i monti, e si appianan le valli ne’ luoghi, che tu loro assegnasti.","Fissasti un termine alle acque, cui elle non trapasseranno: e non torneranno a coprire la terra.","Tu nelle valli fai scaturir le fontane, filtrando le acque pel seno de’ monti.","Con esse saranno abbeverate tutte le bestie de’ campi: queste sospirano gli asini salvatici quando sono assetati.","Presso di esse abitano gli uccelli dell’aria: di mezzo ai sassi fanno udire le loro voci.","Tu da’ superiori luoghi innaffi i monti: de’ frutti, che son tuo lavoro, sarà saziata la terra.","Tu produci il fieno per le bestie, e gli erbaggi in servigio degli uomini.","Per trarre dalla terra il pane, e il vino letificante il cuor dell’uomo. E perch’ei possa esilarar sua faccia coll’olio, e col pane le sue forze corrobori.","Avranno a sazietà nudrimento gli alberi della campagna, e i cedri del Libano, i quali egli piantò: ivi faranno a loro nidi gli augelli.","La casa della cicogna sovrasta ad essi: gli alti monti servon di asilo ai cervi, i massi agli spinosi.","Egli fece la luna per la distinzione de’ tempi: il sole sa dove abbia da tramontare.","Tu ordinasti le tenebre, e si fe’ notte: nel tempo di essa vanno attorno le bestie selvagge.","I leoncini ruggiscono bramosi di preda, e da Dio chieggono il loro nudrimento.","Ma spunta il sole, ed ei si ritirano in truppa, e nelle tane loro si sdraiano.","Se ne va l’uomo alle sue faccende, e a’ suoi lavori infino alla sera.","Quanto grandiose son le opere sue, o Signore! ogni cosa hai tu fatto con sapienza: la terra è piena di tue ricchezze.","Questo gran mare, e spazioso nelle sue braccia: in esso animali che non han numero.","Animali piccoli, e grandi: ivi cammineranno le navi.","Ivi quel dragone, cui tu formasti perché vi scherzi: tutte le cose aspettan da te, che tu dia loro sostentamento nel tempo opportuno.","Tu lo dai, ed elleno lo raccolgono: quando tu allarghi la mano tutte le cose son ricolme di bene.","Ma quando tu rivolgi altrove la faccia, tutte le cose sono in turbamento: tu le privi di spirito, e vengon meno, e ritornano nella lor polvere.","Manderai lo spirito tuo, e saranno create, e innovellerai la faccia della terra.","Sia celebrata pe’ secoli la gloria del Signore: si allegrerà il Signore nelle opere sue:","Ei, che mira la terra, e la fa tremare: tocca i monti, e gettan fumo.","Io canterò il Signore finché viverò: a lui darò laude fino che io sarò.","Siano accette a lui le mie parole: quanto a me il mio diletto sarà nel Signore.","Spariscano dalla terra i peccatori, gli iniqui talmente che più non siano: benedici, anima mia, il Signore."] },
+    { m: 117, n: 118, t: "Questo è il giorno, che è stato fatto dal Signore", tema: "la Pasqua", tempi: ["pasqua"], skip: [],
+      v: ["Date lode al Signore, perché egli è buono, perché la misericordia di lui è eterna.","Dica adesso Israele, come egli è buono, e come è eterna la sua misericordia.","Dica adesso la casa di Aarone, come è eterna la sua misericordia.","Dicano adesso quei che temono il Signore, come è eterna la sua misericordia.","Nella tribolazione invocai il Signore, e mi esaudì con larghezza il Signore.","Il Signore è mio aiuto: non avrò paura di quel, che uomo si faccia contro di me.","Il Signore è mio aiuto, e io non farò caso de’ miei nemici.","Buona cosa ell’è il confidar nel Signore, piuttosto che confidare nell’uomo:","Buona cosa ell’è il confidare nel Signore, piuttosto che confidare ne’ principi.","Mi assediarono tutte le genti: ma nel nome del Signore presi di esse vendetta.","Mi assediarono strettamente: ma nel nome del Signore presi di esse vendetta.","Mi circondarono come uno sciame d’api, e si accesero come fiamma tralle spine: ma nel nome del Signore presi di esse vendetta.","Mi fu data la spinta: fui fatto sdrucciolare, perché cadessi: ma il Signore mi resse.","Mia fortezza, e mia lode il Signore: ed egli fu mia salute.","Voce di esultazione, e di salute ne’ tabernacoli de’ giusti.","La destra del Signore ha fatto gran cose: la destra del Signore mi ha esaltato: la destra del Signore ha fatto gran cose.","Non morrò, ma viverò, e racconterò le opere del Signore.","Il Signore mi ha gastigato severamente: ma non mi ha dato alla morte.","Apritemi le porte della giustizia; entrato in esse darò lode al Signore: questa è la porta del Signore: per essa i giusti entreranno.","Darò lode a te, perché mi hai esaudito, e perché tu se’ mia salute.","La pietra, cui ricettarono quei, che edificavano, è divenuta testata dell’angolo.","Dal Signore è stata fatta tal cosa, ed ella è maravigliosa negli occhi nostri.","Questo è il giorno, che è stato fatto dal Signore: esultiamo, e rallegriamoci in esso.","Salvami, o Signore: o Signore concedi prosperità: benedetto lui, che viene nel nome del Signore.","Abbiam dato benedizioni a voi, che siete della casa del Signore: il Signore è Dio, ed egli è a noi apparito.","Distinguete il giorno solenne co’ folti rami sino al corno dell’altare.","Mio Dio se’ tu, e a te io darò lode: mio Dio se’ tu, e io ti esalterò.","Darò lode a te, perché mi hai esaudito, e se’ mia salute:","Date lode al Signore, perché egli è buono, perché è eterna la sua misericordia."] },
+    { m: 120, n: 121, t: "Alzai gli occhi miei verso de’ monti", tema: "custodia", tempi: [], skip: [],
+      v: ["Alzai gli occhi miei verso de’ monti, donde verrà a me soccorso.","Il mio aiuto vien dal Signore, che fece il cielo, e la terra.","Non permetta egli, che vacilli il tuo piede: e non assonni colui, che è tuo custode.","Ecco che non assonnerà, né dormirà colui, che custodisce Israele.","Il Signore ti custodisce: il Signore è tua difesa al tuo destro fianco.","Non ti brugerà il sole di giorno, né la luna di notte.","Il Signore ti custodisce da ogni male: custodisca il Signore l’anima tua.","Il Signore ti custodisca all’entrare, e all’uscire, da questo punto, e per sempre."] },
+    { m: 129, n: 130, t: "Dal profondo alzai le mie grida", tema: "speranza", tempi: ["quaresima"], skip: [],
+      v: ["Dal profondo alzai le mie grida a te, o Signore: esaudisci, o Signore, la mia voce.","Siano intente le tue orecchie alla voce di mia preghiera.","Se tu baderai, o Signore, alle iniquità chi, o Signore, sostenersi potrà?","Ma in te è clemenza, e a causa della tua legge io ho confidato in te, o Signore.","L’anima mia si è affidata alla sua parola: l’anima mia ha sperato nel Signore.","Dalla vigilia del mattino, fino alla notte speri Israele nel Signore.","Perché nel Signore è misericordia, e redenzione copiosa presso di lui.","Ed ei redimerà Israele da tutte le sue iniquità."] },
+    { m: 138, n: 139, t: "Signore, tu mi hai conosciuto", tema: "fiducia", tempi: [], skip: [18,19,20,21],
+      v: ["Signore, tu hai fatto saggio di me, e mi hai conosciuto: tu hai conosciuto il mio stare, e il mio andare.","Tu da lungi vedesti i miei pensieri: osservasti il filo de’ passi miei.","E le mie vie tutte tu prevedesti; anche quando parola non è sulla mia lingua.","Ecco che tu, o Signore, le cose tutte hai conosciute, le ultime, e le antiche: tu mi formasti, e ponesti sopra di me la tua mano.","Mirabile si è renduta in me la tua sapienza: ella è molto elevata, e ad essa non potrò io aggiungere.","Dove anderò io lontan dal tuo spirito, e dove fuggirò io lontano dalla tua faccia?","Se salirò al cielo ivi se’ tu; se scenderò nell’inferno, tu se’ presente.","Se io prenderò le ali al mattino, e anderò a stare nelle ultime parti del mare:","Colà pure mi guiderà la tua mano, e sarò sotto il potere della tua destra.","E io dissi: Forse mi occulteranno le tenebre: ma la notte è luce, che mi disvela ne’ miei piaceri.","Perocché le tenebre non sono oscure per te, e la notte sarà illuminata come il giorno: il buio, e la luce son la stessa cosa per lui.","Perocché tu se’ padrone de’ miei affetti: prendesti cura di me fin dal seno di mia madre.","Darò lode a te, perché sommamente grande ti se’ dimostrato: le opere tue son mirabili, e troppo bene il conosce l’anima mia.","Non sono ignote a te le mie ossa lavorate, nel segreto, la mia sostanza lavorata nelle viscere della terra.","Gli occhi tuoi mi videro quand’io era informe: or tutti nel tuo libro saranno scritti: nuovi giorni si formeranno, e neppur uno ne mancherà.","Ma sono grandemente onorati da me, o Dio, gli amici tuoi: grandemente possente è divenuto il loro impero.","Se vorrò contarli saran più che l’arene del mare: mi alzai, e sono ancora con te.","Se tu, o Dio, porrai a morte i peccatori: ritiratevi da me, o uomini sanguinarj:","Perché voi dite drento di voi: inutilmente si farann’eglino padroni di tue cittadi.","E non ho io odiati, o Signore, quelli, che ti odiano? E mi struggeva a cagione de’ tuoi nemici?","Con odio perfetto io gli odiava, e mi si son fatti nemici.","Provami, o Signore, e il mio cuore disamina: interrogami, e riconosci i miei andamenti.","E vedi se per la via di iniquità io cammini: e per la via dell’eternità mi conduci."] },
+    { m: 144, n: 145, t: "Te io esalterò, o Dio mio Re", tema: "lode e grazie", tempi: [], skip: [],
+      v: ["Te io esalterò, o Dio mio Re, e benedirò il nome tuo pel secolo di adesso, e pe’ secoli de’ secoli.","Ogni giorno io ti benedirò, e loderò il nome tuo pel secolo d’adesso, e pe’ secoli de’ secoli.","Grande il Signore, e laudabile oltre modo: e la grandezza di lui non ha termine.","Le generazioni tutte celebreranno le opere tue, e annunzieranno la tua potenza.","Parleranno della magnifica gloria della tua santità, e racconteranno le tue meraviglie.","E diranno come la potenza tua è terribile, e racconteranno la tua grandezza.","Rammenteranno a piena bocca l’abbondanza di tua soavità, e faran festa di tua giustizia.","Benigno, e misericordioso egli è il Signore: paziente, e molto misericordioso.","Il Signore con tutti è benefico, e in tutte le opere di lui han luogo le sue misericordie.","Dian lode a te, o Signore, tutte le opere tue, e te benedicano i santi tuoi.","Eglino ridiranno la gloria del tuo regno, e parleranno di tua potenza:","Per far conoscere a’ figliuoli degli uomini la tua potenza, e la gloria magnifica del tuo regno","Il tuo regno, regno di tutti i secoli, e il tuo principato per tutte quante l’etadi. Fedele il Signore in tutte le sue parole, e santo in tutte le opere sue.","Il Signore sostenta tutti quei che sian per cadere, e rialza tutti que’, che si sono infranti.","Gli occhi di tutti mirano a te, o Signore, e tu dai loro il nudrimento nel tempo convenevole.","Apri tu le tue mani, e ogni animale di benedizione ricolmi.","Giusto il Signore in tutte le sue vie, e santo in tutte le opere sue.","Il Signore sta dappresso a tutti coloro, che l’invocano: a tutti coloro, che l’invocano con cuor verace.","Ei farà la volontà di color, che lo temono, ed esaudirà la loro preghiera, e li salverà.","Il Signore custodisce tutti coloro, che lo amano: e sterminerà tutti i peccatori.","La mia bocca parlerà delle laudi del Signore: e ogni carne benedica il santo nome di lui pel secol d’adesso, e pe’ secoli de’ secoli."] }
+  ];
+
+  // ---------- la Parola: un versetto per oggi, i Salmi, le letture della Messa ----------
+  // versetti per la Parola di oggi: [salmo secondo il Martini, versetto]
+  const PAROLA = {
+    avvento: [[24, 1], [24, 5], [84, 8], [84, 11], [84, 13], [24, 4], [129, 6], [120, 1], [62, 1], [26, 14], [84, 7], [24, 15]],
+    natale: [[97, 1], [97, 3], [97, 4], [95, 1], [95, 2], [95, 11], [95, 12], [99, 1], [144, 13], [83, 2], [97, 9]],
+    quaresima: [[50, 1], [50, 11], [50, 12], [50, 16], [50, 18], [129, 1], [129, 4], [129, 7], [24, 7], [24, 16], [90, 4], [41, 1], [26, 8], [22, 4]],
+    pasqua: [[117, 1], [117, 14], [117, 16], [117, 17], [117, 21], [117, 23], [15, 9], [15, 11], [103, 30], [103, 24], [99, 5], [97, 1], [26, 1], [33, 2]],
+    ordinario: [[22, 1], [22, 2], [22, 4], [22, 6], [26, 1], [26, 4], [26, 13], [33, 8], [33, 18], [41, 1], [41, 5], [62, 1], [62, 3],
+      [83, 10], [83, 5], [90, 1], [90, 11], [99, 1], [102, 2], [102, 8], [102, 13], [120, 1], [120, 2], [120, 8], [138, 1], [138, 11],
+      [138, 13], [144, 8], [144, 14], [144, 18], [15, 1], [15, 11]]
+  };
+  const psalm = m => SALMI.find(p => p.m === m);
+  const psName = p => `Salmo ${p.n} (${p.m})`;
+  function dayOfYear(d) { return Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 0)) / 864e5); }
+  function parolaOggi() {
+    const d = today();
+    if (LIT.name === 'Pentecoste') return [103, 30];
+    const list = PAROLA[LIT.key] || PAROLA.ordinario;
+    return list[(dayOfYear(d) + d.getFullYear()) % list.length];
+  }
+  // anno liturgico: ciclo delle domeniche (A, B, C) e dei giorni feriali (I, II)
+  function annoLiturgico(d) {
+    const y = d.getFullYear(), Y = new Date(y, d.getMonth(), d.getDate()) >= adventStart(y) ? y + 1 : y;
+    return { dom: ['C', 'A', 'B'][Y % 3], fer: Y % 2 ? 'I' : 'II' };
+  }
+
+  const libroEl = document.getElementById('libro');
+  let libroView = null;
+  function showLibro(html) {
+    libroEl.innerHTML = html; libroEl.hidden = false; libroEl.scrollTop = 0;
+    document.body.classList.add('libro');
+  }
+  function closeLibro() {
+    libroEl.hidden = true; libroEl.innerHTML = ''; libroView = null;
+    document.body.classList.remove('libro');
+  }
+  const tabs = on => '<div class="tabs">' +
+    [['oggi', 'parola di oggi'], ['salmi', 'salmi'], ['letture', 'letture della Messa']]
+      .map(([k, t]) => `<button data-b="tab" data-k="${k}"${k === on ? ' class="on"' : ''}>${t}</button>`).join('') + '</div>';
+
+  function openParola(tab) {
+    initAudio();
+    libroView = { kind: 'parola', tab };
+    if (tab === 'oggi') {
+      const [m, v] = parolaOggi(), p = psalm(m);
+      showLibro(tabs('oggi') +
+        `<p class="verse">«${p.v[v - 1].replace(/[:;,]$/, '.')}»</p>` +
+        `<p class="ref">dal ${psName(p)} · traduzione di Antonio Martini</p>` +
+        `<div class="opts"><button data-b="psalm" data-m="${m}">prega tutto il salmo</button><button data-b="close">chiudi</button></div>`);
+    } else if (tab === 'salmi') {
+      const item = p => `<button data-b="psalm" data-m="${p.m}">${psName(p)} · ${p.t}<small>${p.tema}</small></button>`;
+      const now = SALMI.filter(p => p.tempi.includes(LIT.key));
+      showLibro(tabs('salmi') +
+        (now.length ? '<div class="sec">per questo tempo</div><div class="list">' + now.map(item).join('') + '</div><div class="sec">tutti i salmi</div>' : '') +
+        '<div class="list">' + SALMI.filter(p => !now.includes(p)).map(item).join('') + '</div>' +
+        '<p class="cred">Traduzione di mons. Antonio Martini (1769-1781), di pubblico dominio. Tra parentesi il numero dei salmi nella sua Bibbia.</p>');
+    } else {
+      const d = today(), a = annoLiturgico(d);
+      const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      const quando = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      showLibro(tabs('letture') +
+        `<h2>${quando}</h2><p class="sub">${LIT.name}</p>` +
+        `<p class="info">Anno ${a.dom} per le domeniche · anno ${a.fer} per i giorni feriali.</p>` +
+        '<p class="info">Le letture della Messa di oggi, con il Vangelo, sono nel testo ufficiale della Chiesa italiana: si aprono sul sito della CEI.</p>' +
+        `<div class="opts"><a class="btn" href="https://www.chiesacattolica.it/liturgia-del-giorno/?data-liturgia=${ymd}" target="_blank" rel="noopener">apri le letture di oggi</a></div>` +
+        '<p class="hint" style="margin-top:14px">Serve la connessione a internet.</p>');
+    }
+  }
+  function openPsalm(m) {
+    const p = psalm(m);
+    libroView = { kind: 'psalm', m };
+    const vv = p.v.map((t, i) => p.skip.includes(i + 1) ? '' : `<p><sup>${i + 1}</sup>${t}</p>`).join('');
+    showLibro(`<small class="lbl">${p.tema}</small><h2>${psName(p)}</h2><p class="sub">${p.t}</p>` +
+      `<div class="ps">${vv}<p class="gl">${GLORIA}</p></div>` +
+      '<div class="opts"><button data-b="amen">amen</button><button data-b="tab" data-k="salmi">altri salmi</button></div>');
+  }
+
+  // ---------- canti: registrazioni libere da Wikimedia Commons ----------
+  const COMMONS = 'https://upload.wikimedia.org/wikipedia/commons/';
+  const CANTI = [
+    { id: 'rorate', t: 'Rorate caeli', sub: 'Introito della quarta domenica di Avvento', f: '4/4f/Rorate.ogg', a: 'Membeth', lic: 'pubblico dominio',
+      la: ['Rorate caeli desuper, et nubes pluant iustum: aperiatur terra, et germinet Salvatorem.', 'Caeli enarrant gloriam Dei: et opera manuum eius annuntiat firmamentum.'],
+      it: ['Stillate, cieli, dall’alto, e le nubi facciano piovere il Giusto: si apra la terra e germogli il Salvatore.', 'I cieli raccontano la gloria di Dio, e il firmamento annuncia l’opera delle sue mani.'] },
+    { id: 'alma', t: 'Alma Redemptoris Mater', sub: 'Antifona a Maria, dall’Avvento alla Candelora', f: '9/90/Alma_Redemptoris_Mater.ogg', a: 'Rick Dechance', lic: 'CC BY-SA 3.0',
+      la: ['Alma Redemptoris Mater, quae pervia caeli porta manes, et stella maris, succurre cadenti, surgere qui curat, populo: tu quae genuisti, natura mirante, tuum sanctum Genitorem, Virgo prius ac posterius, Gabrielis ab ore sumens illud Ave, peccatorum miserere.'],
+      it: ['Santa Madre del Redentore, porta sempre aperta del cielo e stella del mare, soccorri il tuo popolo che cade ma desidera rialzarsi. Tu che, nello stupore di tutto il creato, hai generato il tuo santo Creatore, Vergine prima e dopo, che dalla bocca di Gabriele accogliesti quell’«Ave», abbi pietà di noi peccatori.'] },
+    { id: 'puer', t: 'Puer natus est', sub: 'Introito della Messa di Natale', f: '4/44/Puer.natus.est.ogg', a: 'Membeth', lic: 'pubblico dominio',
+      la: ['Puer natus est nobis, et filius datus est nobis: cuius imperium super humerum eius: et vocabitur nomen eius, magni consilii Angelus.', 'Cantate Domino canticum novum: quia mirabilia fecit.'],
+      it: ['Un bambino è nato per noi, un figlio ci è stato donato: sulle sue spalle è il potere, e il suo nome sarà Angelo del grande consiglio.', 'Cantate al Signore un canto nuovo, perché ha compiuto meraviglie.'] },
+    { id: 'ave', t: 'Ave Maria', sub: 'Antifona gregoriana', f: '2/23/Schola_Gregoriana-Ave_Maria.ogg', a: 'Schola Gregoriana', lic: 'CC BY-SA 3.0',
+      la: ['Ave Maria, gratia plena, Dominus tecum, benedicta tu in mulieribus, et benedictus fructus ventris tui, Iesus.', 'Sancta Maria, Mater Dei, ora pro nobis peccatoribus, nunc et in hora mortis nostrae. Amen.'],
+      it: ['Ave, o Maria, piena di grazia, il Signore è con te. Tu sei benedetta fra le donne e benedetto è il frutto del tuo seno, Gesù.', 'Santa Maria, Madre di Dio, prega per noi peccatori, adesso e nell’ora della nostra morte. Amen.'] },
+    { id: 'pange', t: 'Pange lingua', sub: 'Inno di san Tommaso d’Aquino al Santissimo Sacramento', f: '0/01/Pange_Lingua_Latin_in_Latin.ogg', a: 'Gareth Hughes', lic: 'CC BY-SA 3.0',
+      la: ['Pange, lingua, gloriosi / Corporis mysterium, / Sanguinisque pretiosi, / quem in mundi pretium / fructus ventris generosi / Rex effudit gentium.',
+        'Nobis datus, nobis natus / ex intacta Virgine, / et in mundo conversatus, / sparso verbi semine, / sui moras incolatus / miro clausit ordine.',
+        'In supremae nocte cenae / recumbens cum fratribus, / observata lege plene / cibis in legalibus, / cibum turbae duodenae / se dat suis manibus.',
+        'Verbum caro, panem verum / verbo carnem efficit: / fitque sanguis Christi merum, / et si sensus deficit, / ad firmandum cor sincerum / sola fides sufficit.',
+        'Tantum ergo Sacramentum / veneremur cernui: / et antiquum documentum / novo cedat ritui: / praestet fides supplementum / sensuum defectui.',
+        'Genitori, Genitoque / laus et iubilatio, / salus, honor, virtus quoque / sit et benedictio: / procedenti ab utroque / compar sit laudatio. Amen.'],
+      it: ['Canta, o lingua, il mistero del Corpo glorioso e del Sangue prezioso che il Re delle genti, frutto di un grembo generoso, ha versato per il riscatto del mondo.',
+        'Dato a noi, nato per noi da una Vergine pura, visse nel mondo spargendo il seme della parola, e in modo mirabile concluse il tempo della sua dimora tra noi.',
+        'Nella notte dell’ultima cena, a mensa con i fratelli, compiuta fedelmente la legge nei cibi prescritti, si dona con le sue mani in cibo ai Dodici.',
+        'Il Verbo fatto carne, con la sua parola, rende il pane vero sua carne, e il vino diventa sangue di Cristo; e se i sensi non arrivano, a rendere saldo un cuore sincero basta la sola fede.',
+        'Adoriamo dunque, prostrati, un così grande Sacramento; l’antica legge lasci il posto al nuovo rito; la fede supplisca a ciò che i sensi non vedono.',
+        'Al Padre e al Figlio lode e gioia, salvezza, onore, potenza e benedizione; e a chi procede da entrambi sia data uguale lode. Amen.'] },
+    { id: 'victimae', t: 'Victimae paschali laudes', sub: 'Sequenza di Pasqua', f: 'd/d3/Victimae_Paschali_Laudes.ogg', a: 'Makemi', lic: 'pubblico dominio',
+      la: ['Victimae paschali laudes immolent Christiani.', 'Agnus redemit oves: Christus innocens Patri reconciliavit peccatores.', 'Mors et vita duello conflixere mirando: dux vitae mortuus, regnat vivus.',
+        'Dic nobis Maria, quid vidisti in via?', 'Sepulcrum Christi viventis, et gloriam vidi resurgentis: angelicos testes, sudarium, et vestes.', 'Surrexit Christus spes mea: praecedet suos in Galilaeam.',
+        'Scimus Christum surrexisse a mortuis vere: tu nobis, victor Rex, miserere. Amen. Alleluia.'],
+      it: ['I cristiani offrano lodi alla vittima pasquale.', 'L’Agnello ha riscattato le pecore: Cristo, l’innocente, ha riconciliato i peccatori con il Padre.', 'Morte e vita si sono scontrate in una lotta meravigliosa: il principe della vita era morto, e vivo regna.',
+        'Dicci, Maria, che cosa hai visto lungo la via?', 'Ho visto il sepolcro del Cristo vivente e la gloria del Risorto, gli angeli testimoni, il sudario e le vesti.', 'Cristo, mia speranza, è risorto: andrà avanti ai suoi in Galilea.',
+        'Sappiamo che Cristo è davvero risorto dai morti: tu, Re vincitore, abbi pietà di noi. Amen. Alleluia.'] },
+    { id: 'regina', t: 'Regina caeli', sub: 'Antifona a Maria nel tempo di Pasqua', f: 'c/c9/Regina_Caeli.wav', a: 'Ferdinando Traversa', lic: 'CC BY-SA 4.0',
+      la: ['Regina caeli, laetare, alleluia. Quia quem meruisti portare, alleluia, resurrexit, sicut dixit, alleluia. Ora pro nobis Deum, alleluia.'],
+      it: ['Regina del cielo, rallegrati, alleluia. Perché colui che hai meritato di portare, alleluia, è risorto, come aveva detto, alleluia. Prega Dio per noi, alleluia.'] },
+    { id: 'veni', t: 'Veni Creator Spiritus', sub: 'Inno allo Spirito Santo', f: '0/01/Veni.creator.spiritus.ogg', a: 'Membeth', lic: 'pubblico dominio',
+      la: ['Veni, Creator Spiritus, / mentes tuorum visita, / imple superna gratia, / quae tu creasti pectora.', 'Qui diceris Paraclitus, / altissimi donum Dei, / fons vivus, ignis, caritas, / et spiritalis unctio.',
+        'Tu septiformis munere, / digitus paternae dexterae, / tu rite promissum Patris, / sermone ditans guttura.', 'Accende lumen sensibus, / infunde amorem cordibus, / infirma nostri corporis / virtute firmans perpeti.',
+        'Hostem repellas longius, / pacemque dones protinus; / ductore sic te praevio / vitemus omne noxium.', 'Per te sciamus da Patrem, / noscamus atque Filium, / teque utriusque Spiritum / credamus omni tempore.',
+        'Deo Patri sit gloria, / et Filio, qui a mortuis / surrexit, ac Paraclito, / in saeculorum saecula. Amen.'],
+      it: ['Vieni, Spirito Creatore, visita le menti dei tuoi, riempi della grazia dall’alto i cuori che tu hai creato.', 'Tu che sei chiamato Consolatore, dono del Dio altissimo, fonte viva, fuoco, amore e unzione dello spirito.',
+        'Tu, che doni i sette doni, dito della destra del Padre, tu, la promessa del Padre, che metti la parola sulle labbra.', 'Accendi la luce nei sensi, infondi l’amore nei cuori, rendi salda con forza perenne la debolezza del nostro corpo.',
+        'Allontana il nemico, donaci presto la pace; con te davanti a guidarci eviteremo ogni male.', 'Per te conosciamo il Padre e anche il Figlio, e crediamo sempre in te, Spirito di entrambi.',
+        'A Dio Padre sia gloria, e al Figlio, che è risorto dai morti, e al Consolatore, nei secoli dei secoli. Amen.'] },
+    { id: 'salve', t: 'Salve Regina', sub: 'Antifona a Maria nel Tempo Ordinario', f: '4/46/Petits_Chanteurs_de_Passy_-_Salve_Regina_de_Hermann_Contract.ogg', a: 'Les Petits Chanteurs de Passy', lic: 'CC BY-SA 3.0',
+      la: ['Salve, Regina, mater misericordiae, vita, dulcedo, et spes nostra, salve. Ad te clamamus, exsules filii Hevae. Ad te suspiramus, gementes et flentes in hac lacrimarum valle. Eia ergo, advocata nostra, illos tuos misericordes oculos ad nos converte. Et Iesum, benedictum fructum ventris tui, nobis post hoc exsilium ostende. O clemens, o pia, o dulcis Virgo Maria.'],
+      it: [SALVE] }
+  ];
+  const CANTI_TEMPO = { avvento: ['rorate', 'alma'], natale: ['puer', 'alma'], quaresima: ['ave', 'pange'], pasqua: ['victimae', 'regina', 'veni'], ordinario: ['salve', 'ave', 'veni'] };
+  function cantiDelTempo() {
+    if (LIT.name === 'Pentecoste') return ['veni', 'victimae', 'regina'];
+    if (LIT.name === 'Settimana Santa') return ['pange', 'ave'];
+    return CANTI_TEMPO[LIT.key] || CANTI_TEMPO.ordinario;
+  }
+  const canto = id => CANTI.find(c => c.id === id);
+  const mp3 = c => COMMONS + 'transcoded/' + c.f + '/' + c.f.split('/').pop() + '.mp3';
+  const pagina = c => 'https://commons.wikimedia.org/wiki/File:' + c.f.split('/').pop();
+
+  let player = null, playing = null;
+  const bCanti = document.getElementById('bCanti');
+  const fmt = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '';
+  function duck(on) { if (amb) amb.out.gain.setTargetAtTime(on ? .15 : 1, ac.currentTime, 1.2); }
+  function stopCanto() {
+    if (player) { player.pause(); player.src = ''; }
+    player = null; playing = null; duck(false); bCanti.textContent = 'canti'; refreshPlay();
+  }
+  function playCanto(id) {
+    initAudio();
+    if (playing === id && player) {
+      if (player.paused) { player.play(); duck(true); } else { player.pause(); duck(false); }
+      refreshPlay(); return;
+    }
+    stopCanto();
+    const c = canto(id);
+    player = new Audio(mp3(c)); playing = id; player.preload = 'auto';
+    player.addEventListener('timeupdate', refreshPlay);
+    player.addEventListener('play', refreshPlay); player.addEventListener('pause', refreshPlay);
+    player.addEventListener('ended', () => { stopCanto(); bell(523, .04); });
+    player.addEventListener('error', () => { stopCanto(); toast('Il canto non si carica: serve la connessione a internet.', 4500); });
+    player.play().catch(() => {});
+    duck(true);
+    bCanti.textContent = '♪ ' + c.t.split(' ')[0].toLowerCase();
+    refreshPlay();
+  }
+  function refreshPlay() {
+    if (!libroView || libroView.kind !== 'canto') return;
+    const on = playing === libroView.id && player, b = libroEl.querySelector('[data-b=play]');
+    if (!b) return;
+    b.textContent = on && !player.paused ? 'pausa' : on ? 'riprendi' : 'ascolta';
+    const d = on ? player.duration : 0, t = on ? player.currentTime : 0;
+    libroEl.querySelector('.bar i').style.width = d ? (t / d * 100) + '%' : '0';
+    libroEl.querySelector('.time').textContent = on ? fmt(d - t) : '';
+  }
+  function openCanti() {
+    initAudio();
+    libroView = { kind: 'canti' };
+    const now = cantiDelTempo();
+    const item = c => `<button data-b="canto" data-id="${c.id}">${playing === c.id ? '♪ ' : ''}${c.t}<small>${c.sub}</small></button>`;
+    showLibro(`<small class="lbl">canti · ${LIT.name}</small>` +
+      '<div class="sec">per questo tempo</div><div class="list">' + now.map(id => item(canto(id))).join('') + '</div>' +
+      '<div class="sec">altri canti</div><div class="list">' + CANTI.filter(c => !now.includes(c.id)).map(item).join('') + '</div>' +
+      '<p class="cred">Registrazioni libere da Wikimedia Commons: per ascoltarle serve la connessione.</p>' +
+      '<div class="opts">' + (playing ? '<button data-b="stop">ferma il canto</button>' : '') + '<button data-b="close">chiudi</button></div>');
+  }
+  function openCanto(id) {
+    const c = canto(id);
+    libroView = { kind: 'canto', id };
+    const lyr = c.la.map((l, i) => `<p class="la">${l.replace(/ \/ /g, '<br>')}</p><p class="it">${c.it[i] || ''}</p>`).join('');
+    showLibro(`<small class="lbl">canto</small><h2>${c.t}</h2><p class="sub">${c.sub}</p>` +
+      '<div class="play"><button data-b="play">ascolta</button><span class="bar"><i></i></span><span class="time"></span></div>' +
+      `<div class="lyr">${lyr}</div>` +
+      `<p class="cred">Registrazione: ${c.a}, ${c.lic}, da <a href="${pagina(c)}" target="_blank" rel="noopener">Wikimedia Commons</a>. Traduzione italiana del Chiostro.</p>` +
+      '<div class="opts"><button data-b="canti">altri canti</button><button data-b="close">chiudi</button></div>');
+    refreshPlay();
+  }
+
+  libroEl.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const a = b.dataset.b;
+    if (a === 'tab') openParola(b.dataset.k);
+    else if (a === 'psalm') openPsalm(+b.dataset.m);
+    else if (a === 'amen') { closeLibro(); bell(523, .05); }
+    else if (a === 'canto') openCanto(b.dataset.id);
+    else if (a === 'canti') openCanti();
+    else if (a === 'play') playCanto(libroView.id);
+    else if (a === 'stop') { stopCanto(); openCanti(); }
+    else closeLibro();
+  });
+  libroEl.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    const bar = e.target.closest('.bar');
+    if (bar && player && playing === libroView?.id && player.duration) {
+      const r = bar.getBoundingClientRect();
+      player.currentTime = clamp((e.clientX - r.left) / r.width, 0, 1) * player.duration;
+    }
+  });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && !libroEl.hidden) closeLibro(); });
+  document.getElementById('bParola').addEventListener('click', () => openParola('oggi'));
+  bCanti.addEventListener('click', () => playing ? openCanto(playing) : openCanti());
 
   window.addEventListener('resize', resize);
   resize();
