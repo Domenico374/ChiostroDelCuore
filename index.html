@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#c9a27e">
+<title>Il Chiostro del cuore</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #d8ccb2;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    font-family: Georgia, 'Times New Roman', serif; color: #5b4636; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
+  [hidden] { display: none !important; }
+  #intro { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    transition: opacity 2.5s ease; text-align: center; pointer-events: none; padding: 20px; box-sizing: border-box; }
+  #intro.gone { opacity: 0; }
+  #intro div { background: rgba(246, 239, 225, .82); padding: 30px 38px; border-radius: 6px;
+    box-shadow: 0 10px 40px rgba(60, 40, 25, .18); max-width: 26em; }
+  #intro h1 { font-weight: normal; letter-spacing: .18em; font-size: clamp(24px, 4.4vw, 36px); margin: 0 0 .5em; }
+  #intro .tempo { font-size: 12px; letter-spacing: .26em; text-transform: uppercase; margin: 0 0 1.4em; opacity: .7; }
+  #intro .tempo i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px;
+    vertical-align: 0; background: var(--lit, #6a3d86); }
+  #intro .sub { font-style: italic; margin: 0 0 1.4em; font-size: 17px; }
+  #intro .tap { font-size: 13px; opacity: .55; margin: 0; letter-spacing: .1em; }
+  #bar { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 94vw; }
+  #bar button, .card button { font: inherit; font-size: 15px; color: #5b4636; white-space: nowrap; cursor: pointer;
+    background: rgba(250, 244, 232, .72); border: 1px solid rgba(91, 70, 54, .22); border-radius: 999px;
+    padding: 10px 18px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  #bar button:hover, .card button:hover { background: rgba(250, 244, 232, .95); }
+  #bar #bLume { border-color: var(--lit, #6a3d86); border-width: 1.5px; }
+  .card { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box;
+    background: rgba(247, 241, 229, .96); border: 1px solid rgba(91, 70, 54, .15); border-radius: 8px;
+    padding: 26px 28px; text-align: center; box-shadow: 0 12px 44px rgba(60, 40, 25, .2);
+    width: min(400px, 92vw); }
+  .card h2 { font-weight: normal; font-size: 21px; margin: 0 0 14px; letter-spacing: .04em; }
+  .card input { font: inherit; font-size: 18px; font-style: italic; color: #4a382b; width: 100%;
+    box-sizing: border-box; text-align: center; padding: 11px 12px; margin: 0 0 10px;
+    background: rgba(255, 252, 245, .9); border: 1px solid rgba(91, 70, 54, .25); border-radius: 5px;
+    -webkit-user-select: text; user-select: text; outline: none; }
+  .card input:focus { border-color: rgba(91, 70, 54, .55); }
+  .card .hint { font-size: 13px; opacity: .62; font-style: italic; margin: 0 0 18px; line-height: 1.45; }
+  .card .opts { display: flex; gap: 8px; justify-content: center; }
+  #toast { position: fixed; left: 50%; top: 34%; transform: translateX(-50%); width: max-content; max-width: min(30em, 84vw);
+    text-align: center; font-style: italic; font-size: clamp(17px, 2.5vw, 21px); line-height: 1.45;
+    opacity: 0; transition: opacity 1.8s ease; pointer-events: none; box-sizing: border-box;
+    background: rgba(247, 241, 229, .88); padding: 14px 22px; border-radius: 8px; box-shadow: 0 8px 30px rgba(60, 40, 25, .15); }
+  body.night #toast { background: rgba(36, 34, 50, .9); }
+  #toast.show { opacity: .92; }
+  body { transition: background 3s; }
+  body.night { background: #2b2c3d; color: #ece2cf; }
+  body.night #bar button, body.night .card button { color: #ece2cf; background: rgba(38, 36, 52, .62);
+    border-color: rgba(236, 226, 207, .22); }
+  body.night #bar #bLume { border-color: rgba(255, 196, 120, .55); }
+  body.night #bar button:hover, body.night .card button:hover { background: rgba(38, 36, 52, .9); }
+  body.night .card, body.night #intro div { background: rgba(36, 34, 50, .93); border-color: rgba(236, 226, 207, .14); }
+  body.night .card input { background: rgba(22, 21, 32, .8); color: #f1e8d6; border-color: rgba(236, 226, 207, .25); }
+  @media (max-width: 520px) { #bar button { font-size: 14px; padding: 9px 13px; } }
+  /* preghiere: Angelus al centro, Rosario in alto */
+  .card .lbl { display: block; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; opacity: .55; margin: 0 0 10px; }
+  #pray { width: min(520px, 92vw); max-height: 84vh; overflow: auto; }
+  #pray .txt, #ros .txt { font-size: 17px; line-height: 1.6; margin: 0 0 18px; }
+  #pray .txt i, #ros .txt i { opacity: .8; }
+  #pray .ave { display: block; margin-top: 12px; font-size: 15px; opacity: .78; }
+  #ros { top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(560px, 94vw); padding: 16px 20px 14px; }
+  #ros h2 { font-size: 19px; margin: 0 0 4px; }
+  #ros .myst { font-style: italic; margin: 0 0 10px; font-size: 16px; }
+  #ros .txt { font-size: 15.5px; line-height: 1.55; margin: 0 0 12px; }
+  #ros .opts button { padding: 8px 14px; font-size: 14px; }
+  body.rosary #bar { display: none; }
+  body.rosary #toast { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="intro"><div>
+  <h1>Il Chiostro del cuore</h1>
+  <p class="tempo"><i></i><span id="tempo"></span></p>
+  <p class="sub">accendi un lume · affida · ringrazia</p>
+  <p class="tap">tocca per entrare</p>
+</div></div>
+<div id="bar">
+  <button id="bLume">accendi un lume</button>
+  <button id="bRosario">rosario</button>
+  <button id="bAngelus">angelus</button>
+  <button id="bSuoni"></button>
+</div>
+<div id="panel" class="card" hidden></div>
+<div id="pray" class="card" hidden></div>
+<div id="ros" class="card" hidden>
+  <small class="lbl" id="rosLbl"></small>
+  <h2 id="rosTitle"></h2>
+  <p class="myst" id="rosMyst"></p>
+  <p class="txt" id="rosText"></p>
+  <div class="opts">
+    <button data-r="back" aria-label="indietro">‹</button>
+    <button data-r="next">avanti</button>
+    <button data-r="txt" id="rosTxtB"></button>
+    <button data-r="close">chiudi</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const Q = location.search;
+  const PROVA = /[?&]prova\b/.test(Q);
+  const ORA = (Q.match(/[?&]ora=([\d.]+)/) || [])[1];
+  const DATA = (Q.match(/[?&]data=(\d{4}-\d\d-\d\d)/) || [])[1];
+  const LUME_MS = PROVA ? 90e3 : 4 * 3600e3;      // un lume arde circa quattro ore
+
+  const store = (k, v) => {
+    try {
+      if (v === undefined) return JSON.parse(localStorage.getItem('chiostro.' + k));
+      localStorage.setItem('chiostro.' + k, JSON.stringify(v));
+    } catch (e) { return null; }
+  };
+
+  function today() {
+    if (DATA) { const [y, m, d] = DATA.split('-').map(Number); return new Date(y, m - 1, d, 12); }
+    return new Date();
+  }
+
+  // numeri casuali ripetibili: il chiostro resta uguale a sé stesso
+  function rng(seed) {
+    return () => {
+      seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ---------- tempo liturgico ----------
+  const ORD = ['prima', 'seconda', 'terza', 'quarta', 'quinta', 'sesta', 'settima'];
+  const COL = { viola: '#6a3d86', rosa: '#cf85a3', bianco: '#f1e8d2', verde: '#4f7d47', rosso: '#a3282c' };
+
+  function easter(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const mo = Math.floor((h + l - 7 * m + 114) / 31), da = (h + l - 7 * m + 114) % 31 + 1;
+    return new Date(y, mo - 1, da);
+  }
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const adventStart = y => { const x = new Date(y, 11, 24); return addDays(x, -x.getDay() - 21); };
+  const baptism = y => { const x = new Date(y, 0, 6); return addDays(x, 7 - x.getDay()); };
+
+  function liturgy(now) {
+    const y = now.getFullYear(), day = new Date(y, now.getMonth(), now.getDate());
+    const days = (a, b) => Math.round((a - b) / 864e5);
+    const sunday = day.getDay() === 0;
+    const E = easter(y), adv = adventStart(y);
+    if (day >= new Date(y, 11, 25) || day <= baptism(y))
+      return { key: 'natale', name: 'Tempo di Natale', color: COL.bianco };
+    if (day >= adv) {
+      const w = Math.min(4, Math.floor(days(day, adv) / 7) + 1);
+      return { key: 'avvento', week: w, name: `Tempo di Avvento · ${ORD[w - 1]} settimana`,
+        color: w === 3 && sunday ? COL.rosa : COL.viola };
+    }
+    const ash = addDays(E, -46), pent = addDays(E, 49);
+    if (day >= ash && day < E) {
+      if (day >= addDays(E, -7)) {
+        const red = +day === +addDays(E, -7) || +day === +addDays(E, -2);
+        return { key: 'quaresima', name: 'Settimana Santa', color: red ? COL.rosso : COL.viola };
+      }
+      const w = Math.floor(days(day, addDays(ash, 4)) / 7) + 1;
+      return { key: 'quaresima', name: w < 1 ? 'Tempo di Quaresima' : `Tempo di Quaresima · ${ORD[w - 1]} settimana`,
+        color: w === 4 && sunday ? COL.rosa : COL.viola };
+    }
+    if (day >= E && day <= pent)
+      return +day === +pent ? { key: 'pasqua', name: 'Pentecoste', color: COL.rosso }
+        : { key: 'pasqua', name: 'Tempo di Pasqua', color: COL.bianco };
+    return { key: 'ordinario', name: 'Tempo Ordinario', color: COL.verde };
+  }
+
+  const ADVENT = [
+    { c: 'del Profeta', p: 'Vegliate: il Signore viene.' },
+    { c: 'di Betlemme', p: 'Preparate la via del Signore.' },
+    { c: 'dei Pastori', p: 'Rallegratevi: il Signore è vicino.' },
+    { c: 'degli Angeli', p: 'Ecco, la Vergine darà alla luce un figlio: l’Emmanuele, Dio con noi.' }
+  ];
+
+  let LIT = liturgy(today());
+  function seasonOfYear() {
+    const mo = today().getMonth();
+    return mo === 11 || mo < 2 ? 'inverno' : mo < 5 ? 'primavera' : mo < 8 ? 'estate' : 'autunno';
+  }
+  let SEASON = seasonOfYear();
+
+  function showTempo() {
+    document.getElementById('tempo').textContent = LIT.name;
+    const col = LIT.color === COL.bianco ? '#c9a23f' : LIT.color;
+    document.documentElement.style.setProperty('--lit', col);
+  }
+  showTempo();
+
+  // ---------- disposizione ----------
+  let W = 0, H = 0, dpr = 1, L = null;
+  let scene = null, sctx = null, grassPat = null, gravelPat = null;
+  const slots = [];
+
+  function layout() {
+    const m = Math.min(W, H);
+    const R = Math.round(m * .075), t = Math.max(4, m * .014), wk = m * .12, iw = Math.max(5, m * .018);
+    const f0 = R + t, f1 = f0 + wk, ci = f1 + iw / 2, g0 = f1 + iw;
+    const G = { x: g0, y: g0, w: W - 2 * g0, h: H - 2 * g0 };
+    const gm = Math.min(G.w, G.h);
+    const C = { x: W / 2, y: H / 2 };
+    const fr = gm * .15, pr = fr * .62;
+    const pd = clamp(G.h / 2 - pr * 1.15 - gm * .02, fr * 1.75, fr * 2.7);
+    L = { m, R, t, wk, iw, f0, f1, ci, g0, G, gm, C, fr,
+      pw: gm * .13, e: gm * .05, rc: fr * 1.9,
+      ped: { x: C.x, y: C.y + pd, r: pr },
+      door: { x: W / 2, w: Math.max(26, m * .1) } };
+
+    // due portalumini ai lati della porta della cappella
+    const cs = clamp(m * .028, 11, 24), cols = 7, rows = 2;
+    const sw = cols * cs + cs * .6, sh = rows * cs + cs * .6;
+    const cy = f0 + wk * .55;
+    L.cs = cs;
+    L.stands = [-1, 1].map(s => ({ x: W / 2 + s * (L.door.w / 2 + cs * 1.2 + sw / 2), y: cy, w: sw, h: sh }));
+    slots.length = 0;
+    L.stands.forEach(st => {
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
+        slots.push({ x: st.x - sw / 2 + cs * .3 + cs * (c + .5), y: st.y - sh / 2 + cs * .3 + cs * (r + .5) });
+    });
+  }
+
+  function makePatterns() {
+    const mk = (size, base, fn) => {
+      const s = Math.round(size * dpr), t = document.createElement('canvas');
+      t.width = t.height = s;
+      const g = t.getContext('2d');
+      g.fillStyle = base; g.fillRect(0, 0, s, s);
+      fn(g, s, rng(size));
+      const p = sctx.createPattern(t, 'repeat');
+      if (p.setTransform) p.setTransform(new DOMMatrix().scale(1 / dpr));
+      return p;
+    };
+    grassPat = mk(140, '#7a9457', (g, s, r) => {
+      const greens = ['#6c8a4b', '#87a161', '#5f7c42', '#93ab6a', '#71904f'];
+      for (let i = 0; i < 900; i++) {
+        const x = r() * s, y = r() * s, a = r() * Math.PI * 2, l = (2 + r() * 4) * dpr;
+        g.strokeStyle = greens[i % greens.length]; g.lineWidth = dpr * (.8 + r() * .7);
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+      }
+    });
+    gravelPat = mk(120, '#d9ccb1', (g, s, r) => {
+      const tones = ['#cbbd9f', '#e6dcc6', '#bfb194', '#d2c4a7', '#ece4d2', '#b3a68b'];
+      for (let i = 0; i < 1400; i++) {
+        g.fillStyle = tones[i % tones.length];
+        g.beginPath(); g.arc(r() * s, r() * s, (.5 + r() * 1.3) * dpr, 0, Math.PI * 2); g.fill();
+      }
+    });
+  }
+
+  function resize() {
+    dpr = +((Q.match(/[?&]dpr=([\d.]+)/) || [])[1] || Math.min(window.devicePixelRatio || 1, 2));
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    scene = document.createElement('canvas');
+    scene.width = W * dpr; scene.height = H * dpr;
+    sctx = scene.getContext('2d');
+    layout();
+    makePatterns();
+    lastShadow = '';          // tela nuova: va sempre ridisegnata
+    computeLight();
+  }
+
+  // ---------- il chiostro (parte ferma, ridisegnata quando cambia la luce) ----------
+  function oct(g, x, y, r) {
+    g.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = Math.PI / 8 + i * Math.PI / 4;
+      i ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+    g.closePath();
+  }
+  function shadow(g, k, blur) {
+    g.shadowColor = 'rgba(40, 28, 18, .38)';
+    g.shadowOffsetX = light.sx * k * dpr; g.shadowOffsetY = light.sy * k * dpr; g.shadowBlur = (blur || light.blur) * dpr;
+  }
+  const noShadow = g => { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0; };
+
+  function bedPoints() {
+    // aiuola in alto a sinistra, in coordinate rispetto al centro; le altre sono speculari
+    const { G, pw, e, rc } = L;
+    const X0 = -(G.w / 2 - e), X1 = -pw / 2, Y0 = -(G.h / 2 - e), Y1 = -pw / 2;
+    const pts = [[X0, Y0], [X1, Y0]];
+    const a0 = Math.atan2(-Math.sqrt(Math.max(0, rc * rc - X1 * X1)), X1);
+    const a1 = Math.atan2(Y1, -Math.sqrt(Math.max(0, rc * rc - Y1 * Y1)));
+    for (let i = 0; i <= 14; i++) {
+      const a = a0 + (a1 - a0) * i / 14;
+      pts.push([Math.cos(a) * rc, Math.sin(a) * rc]);
+    }
+    pts.push([X0, Y1]);
+    return { pts, X0, X1, Y0, Y1 };
+  }
+
+  function drawTree(g, x, y, r, kind, rand) {
+    if (kind === 'cipresso') {
+      g.save(); shadow(g, 3.2, 10);
+      const rg = g.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r);
+      rg.addColorStop(0, '#4d6b3d'); rg.addColorStop(1, '#263a22');
+      g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      noShadow(g);
+      for (let i = 0; i < 26; i++) {
+        const a = rand() * Math.PI * 2, d = rand() * r * .8;
+        g.fillStyle = rand() < .5 ? 'rgba(110, 140, 90, .35)' : 'rgba(20, 35, 20, .35)';
+        g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (.12 + rand() * .15), 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+      return;
+    }
+    // ulivo: tanti ciuffi argentati
+    g.save();
+    const shx = x + light.sx * 3.5, shy = y + light.sy * 3.5;
+    const sg = g.createRadialGradient(shx, shy, r * .5, shx, shy, r * 1.05);
+    sg.addColorStop(0, 'rgba(40, 30, 20, .3)'); sg.addColorStop(1, 'rgba(40, 30, 20, 0)');
+    g.fillStyle = sg; g.beginPath(); g.arc(shx, shy, r * 1.05, 0, Math.PI * 2); g.fill();
+    // tronco intravisto
+    g.fillStyle = '#6b5a45'; g.beginPath(); g.arc(x, y, r * .14, 0, Math.PI * 2); g.fill();
+    const tones = ['#7f9168', '#94a37c', '#a8b593', '#6e815b', '#b7c2a3'];
+    for (let i = 0; i < 70; i++) {
+      const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * r * .82;
+      g.fillStyle = tones[i % tones.length];
+      g.globalAlpha = .85;
+      g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (.13 + rand() * .14), 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+    g.restore();
+  }
+
+  function renderScene() {
+    if (!sctx) return;
+    const g = sctx, { m, R, t, wk, iw, f0, f1, ci, G, C, fr, e, gm } = L;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const rand = rng(11);
+    const dayK = clamp((light.lum - .55) / .4, 0, 1);
+
+    // ghiaia del cortile
+    g.fillStyle = gravelPat; g.fillRect(0, 0, W, H);
+
+    // aiuole con siepi di bosso
+    const bp = bedPoints(), hw = Math.max(5, gm * .028);
+    const quads = [[-1, -1, 'ulivo'], [1, -1, 'cipresso'], [-1, 1, 'cipresso'], [1, 1, 'ulivo']];
+    quads.forEach(([sx, sy, kind], qi) => {
+      const pts = bp.pts.map(([x, y]) => [C.x + x * sx, C.y + y * sy]);
+      const path = new Path2D();
+      pts.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y));
+      path.closePath();
+      g.fillStyle = grassPat; g.fill(path);
+      const tint = { inverno: 'rgba(175, 165, 130, .25)', autunno: 'rgba(195, 155, 85, .14)',
+        estate: 'rgba(205, 195, 95, .08)', primavera: 'rgba(120, 170, 80, .06)' }[SEASON];
+      g.fillStyle = tint; g.fill(path);
+
+      // fiori lungo la siepe
+      const nFl = { primavera: 34, estate: 26, autunno: 8, inverno: 0 }[SEASON];
+      const cx = C.x + (bp.X0 + bp.X1) / 2 * sx, cy = C.y + (bp.Y0 + bp.Y1) / 2 * sy;
+      const per = perimeter(pts, hw * .5);
+      for (let i = 0; i < nFl; i++) {
+        const [px, py] = per[(rand() * per.length) | 0];
+        const k = (hw * 1.4 + rand() * hw * .8) / Math.max(1, Math.hypot(cx - px, cy - py));
+        const x = px + (cx - px) * k, y = py + (cy - py) * k;
+        g.fillStyle = ['#c9415a', '#e58aa0', '#f3e9e2', '#b72f45'][(rand() * 4) | 0];
+        g.beginPath(); g.arc(x, y, Math.max(1.6, hw * .22), 0, Math.PI * 2); g.fill();
+      }
+
+      // siepe: prima l'ombra, poi i cespugli
+      g.save(); shadow(g, .8, 6);
+      g.strokeStyle = '#3f5c31'; g.lineWidth = hw; g.lineJoin = 'round'; g.stroke(path);
+      g.restore();
+      const greens = ['#4b6a3a', '#56763f', '#3f5c31', '#5f7f47', '#668850'];
+      per.forEach(([x, y]) => {
+        g.fillStyle = greens[(rand() * greens.length) | 0];
+        g.beginPath(); g.arc(x + (rand() - .5) * hw * .2, y + (rand() - .5) * hw * .2, hw * (.42 + rand() * .18), 0, Math.PI * 2); g.fill();
+      });
+
+      // alberi
+      const bw = (bp.X1 - bp.X0), bh = (bp.Y1 - bp.Y0);
+      const two = Math.max(bw, bh) / Math.min(bw, bh) > 1.9;
+      const tr = (two ? Math.min(Math.max(bw, bh) / 2, Math.min(bw, bh)) : Math.min(bw, bh)) * (kind === 'ulivo' ? .3 : .17);
+      const spots = two
+        ? (bh > bw ? [[cx, C.y + (bp.Y0 + bh * .3) * sy], [cx, C.y + (bp.Y0 + bh * .68) * sy]]
+                   : [[C.x + (bp.X0 + bw * .3) * sx, cy], [C.x + (bp.X0 + bw * .68) * sx, cy]])
+        : [[cx, cy]];
+      spots.forEach(([x, y]) => drawTree(g, x, y, tr, kind, rand));
+    });
+
+    // fontana: vasca ottagonale
+    g.save(); shadow(g, 1.2, 10);
+    const sg = g.createLinearGradient(C.x - fr, C.y - fr, C.x + fr, C.y + fr);
+    sg.addColorStop(0, '#ece4d3'); sg.addColorStop(1, '#c4b89f');
+    g.fillStyle = sg; oct(g, C.x, C.y, fr); g.fill();
+    g.restore();
+    g.strokeStyle = 'rgba(120, 105, 80, .45)'; g.lineWidth = 1;
+    oct(g, C.x, C.y, fr * .86); g.stroke();
+
+    // piedistallo con la corona d'Avvento (o un vaso)
+    drawPedestal(g, rand);
+
+    // pavimento del portico in cotto
+    g.save();
+    g.beginPath(); g.rect(f0, f0, W - 2 * f0, H - 2 * f0); g.rect(f1, f1, W - 2 * f1, H - 2 * f1);
+    g.clip('evenodd');
+    g.fillStyle = '#9c6446'; g.fillRect(0, 0, W, H);
+    const ts = wk / 4.2;
+    for (let y = f0; y < H - f0; y += ts) for (let x = f0; x < W - f0; x += ts) {
+      if (x > f1 && x + ts < W - f1 && y > f1 && y + ts < H - f1) continue;
+      const k = (rand() - .5) * 24;
+      g.fillStyle = `rgb(${196 + k | 0}, ${126 + k * .8 | 0}, ${90 + k * .6 | 0})`;
+      g.fillRect(x + .6, y + .6, ts - 1.2, ts - 1.2);
+    }
+    // sotto il portico è più in ombra; il sole entra dagli archi
+    g.fillStyle = 'rgba(55, 32, 20, .26)'; g.fillRect(0, 0, W, H);
+    if (dayK > 0) {
+      // tre veli sovrapposti: la luce sfuma verso il fondo del portico
+      g.fillStyle = `rgba(255, 226, 170, ${.075 * dayK})`;
+      [[1, 1.1], [.82, 1.3], [.64, 1.5]].forEach(([dk, ik]) => sides().forEach(sd => {
+        for (let i = 0; i < sd.n; i++) {
+          const a = sd.at(i / sd.n), b = sd.at((i + 1) / sd.n);
+          archPatch(g, a, b, sd.out, iw * ik, wk * .6 * dk);
+        }
+      }));
+    }
+    g.restore();
+
+    // muretto e colonne
+    g.save(); shadow(g, .7, 6);
+    g.strokeStyle = '#d3c8b2'; g.lineWidth = iw; g.strokeRect(ci, ci, W - 2 * ci, H - 2 * ci);
+    g.restore();
+    g.strokeStyle = 'rgba(255, 250, 238, .5)'; g.lineWidth = 1;
+    g.strokeRect(ci - iw * .2, ci - iw * .2, W - 2 * ci + iw * .4, H - 2 * ci + iw * .4);
+    sides().forEach(sd => {
+      for (let i = 0; i <= sd.n; i++) {
+        const p = sd.at(i / sd.n), corner = i === 0 || i === sd.n;
+        const ps = iw * (corner ? 3.1 : 2.3);
+        g.save(); shadow(g, 1, 8);
+        g.fillStyle = '#cdbfa6'; g.fillRect(p.x - ps / 2, p.y - ps / 2, ps, ps);
+        g.restore();
+        const cr = iw * (corner ? 1.15 : .85);
+        const rg = g.createRadialGradient(p.x - cr * .35, p.y - cr * .35, cr * .1, p.x, p.y, cr);
+        rg.addColorStop(0, '#f4eee2'); rg.addColorStop(1, '#b4a88f');
+        g.fillStyle = rg; g.beginPath(); g.arc(p.x, p.y, cr, 0, Math.PI * 2); g.fill();
+      }
+    });
+
+    // muro esterno
+    g.save(); shadow(g, .5, 8);
+    g.strokeStyle = '#bcae94'; g.lineWidth = t; g.strokeRect(R + t / 2, R + t / 2, W - 2 * R - t, H - 2 * R - t);
+    g.restore();
+
+    // tetti in coppi
+    drawRoofs(g, rand);
+
+    // porta della cappella, croce, tappeto del colore liturgico
+    drawDoor(g);
+
+    // campanile nell'angolo
+    drawBelltower(g);
+
+    // portalumini
+    L.stands.forEach(st => {
+      g.save(); shadow(g, .6, 6);
+      const ig = g.createLinearGradient(0, st.y - st.h / 2, 0, st.y + st.h / 2);
+      ig.addColorStop(0, '#45403a'); ig.addColorStop(1, '#25221f');
+      g.fillStyle = ig; roundRect(g, st.x - st.w / 2, st.y - st.h / 2, st.w, st.h, L.cs * .2); g.fill();
+      g.restore();
+      g.strokeStyle = 'rgba(180, 160, 120, .35)'; g.lineWidth = 1;
+      roundRect(g, st.x - st.w / 2 + 1.5, st.y - st.h / 2 + 1.5, st.w - 3, st.h - 3, L.cs * .15); g.stroke();
+    });
+    slots.forEach(s => {
+      g.fillStyle = '#1b1917';
+      g.beginPath(); g.arc(s.x, s.y, L.cs * .38, 0, Math.PI * 2); g.fill();
+    });
+  }
+
+  function perimeter(pts, step) {
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+      const d = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(d / step));
+      for (let j = 0; j < n; j++) out.push([ax + (bx - ax) * j / n, ay + (by - ay) * j / n]);
+    }
+    return out;
+  }
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  // i quattro lati del colonnato: posizione lungo il lato e direzione verso l'esterno
+  function sides() {
+    const { ci, m } = L, w = W - 2 * ci, h = H - 2 * ci;
+    const n = len => Math.max(3, Math.round(len / (m * .1)));
+    return [
+      { n: n(w), out: [0, -1], at: f => ({ x: ci + w * f, y: ci }) },
+      { n: n(w), out: [0, 1], at: f => ({ x: ci + w * f, y: H - ci }) },
+      { n: n(h), out: [-1, 0], at: f => ({ x: ci, y: ci + h * f }) },
+      { n: n(h), out: [1, 0], at: f => ({ x: W - ci, y: ci + h * f }) }
+    ];
+  }
+  function archPatch(g, a, b, out, inset, depth) {
+    const [ox, oy] = out;
+    const ux = Math.sign(b.x - a.x), uy = Math.sign(b.y - a.y);
+    const span = Math.hypot(b.x - a.x, b.y - a.y) - inset * 2, half = span / 2;
+    if (span <= 2) return;
+    const d = Math.max(0, depth - half), cross = ux * oy - uy * ox;   // +1: l'esterno è verso +y locale
+    g.save();
+    g.translate(a.x + ux * inset, a.y + uy * inset);
+    g.rotate(Math.atan2(uy, ux));
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(0, cross * d);
+    g.arc(half, cross * d, half, Math.PI, 0, cross > 0);
+    g.lineTo(span, 0);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
+  function drawRoofs(g, rand) {
+    const { R, m } = L, s = Math.max(6, m * .017);
+    const sidesR = [[0, 0, 0, W], [W, 0, Math.PI / 2, H], [W, H, Math.PI, W], [0, H, -Math.PI / 2, H]];
+    sidesR.forEach(([tx, ty, rot, len]) => {
+      g.save();
+      g.translate(tx, ty); g.rotate(rot);
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(len, 0); g.lineTo(len - R, R); g.lineTo(R, R); g.closePath();
+      g.clip();
+      g.fillStyle = '#8f4e2f'; g.fillRect(0, 0, len, R);
+      for (let x = 0; x < len; x += s) {
+        const k = (rand() - .5) * 30;
+        const lg = g.createLinearGradient(x, 0, x + s, 0);
+        lg.addColorStop(0, `rgb(${130 + k | 0}, ${66 + k * .6 | 0}, ${40 + k * .4 | 0})`);
+        lg.addColorStop(.5, `rgb(${196 + k | 0}, ${114 + k * .6 | 0}, ${74 + k * .4 | 0})`);
+        lg.addColorStop(1, `rgb(${130 + k | 0}, ${66 + k * .6 | 0}, ${40 + k * .4 | 0})`);
+        g.fillStyle = lg; g.fillRect(x, 0, s - .8, R);
+        // giunti dei coppi
+        g.strokeStyle = 'rgba(70, 30, 15, .35)'; g.lineWidth = 1;
+        const off = (x / s) % 2 ? s * .8 : 0;
+        for (let y = off; y < R; y += s * 1.6) {
+          g.beginPath(); g.arc(x + s / 2, y, s * .42, .15 * Math.PI, .85 * Math.PI); g.stroke();
+        }
+      }
+      // gronda
+      const eg = g.createLinearGradient(0, R - 4, 0, R);
+      eg.addColorStop(0, 'rgba(60, 25, 12, 0)'); eg.addColorStop(1, 'rgba(60, 25, 12, .45)');
+      g.fillStyle = eg; g.fillRect(0, R - 4, len, 4);
+      g.restore();
+      // spigoli
+      g.save(); g.translate(tx, ty); g.rotate(rot);
+      g.strokeStyle = 'rgba(225, 190, 160, .55)'; g.lineWidth = Math.max(2, s * .3);
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(R, R); g.stroke();
+      g.restore();
+    });
+  }
+
+  function drawDoor(g) {
+    const { R, t, f0, wk, door } = L, x = door.x, dw = door.w;
+    // varco nel muro con la porta di legno socchiusa
+    g.fillStyle = '#3b2617'; g.fillRect(x - dw / 2, R - 1, dw, t + 2);
+    g.fillStyle = '#6b4528'; g.fillRect(x - dw / 2, R - 1, dw * .78, t + 2);
+    g.strokeStyle = 'rgba(30, 18, 10, .5)'; g.lineWidth = 1;
+    for (let i = 1; i < 5; i++) { const px = x - dw / 2 + dw * .78 * i / 5; g.beginPath(); g.moveTo(px, R); g.lineTo(px, R + t); g.stroke(); }
+    // soglia di pietra
+    g.save(); shadow(g, .4, 4);
+    g.fillStyle = '#ddd3bf'; g.fillRect(x - dw * .62, f0, dw * 1.24, wk * .13);
+    g.restore();
+    // tappeto del colore del tempo liturgico
+    const ry = f0 + wk * .15, rh = wk * .62, rw = dw * .84;
+    g.save(); shadow(g, .25, 3);
+    g.fillStyle = LIT.color; g.fillRect(x - rw / 2, ry, rw, rh);
+    g.restore();
+    g.strokeStyle = 'rgba(214, 178, 92, .9)'; g.lineWidth = Math.max(1, dw * .03);
+    g.strokeRect(x - rw / 2 + rw * .09, ry + rw * .09, rw * .82, rh - rw * .18);
+    g.strokeStyle = 'rgba(214, 178, 92, .8)'; g.lineWidth = 1;
+    for (let i = 0; i <= 8; i++) {
+      const fx = x - rw / 2 + rw * i / 8;
+      g.beginPath(); g.moveTo(fx, ry + rh); g.lineTo(fx, ry + rh + wk * .05); g.stroke();
+    }
+    // croce di pietra sul tetto della cappella
+    const cs = R * .52, cx = x, cy = R * .46;
+    g.save(); shadow(g, .35, 3);
+    g.fillStyle = '#ece4d3';
+    g.fillRect(cx - cs * .09, cy - cs * .5, cs * .18, cs);
+    g.fillRect(cx - cs * .32, cy - cs * .22, cs * .64, cs * .18);
+    g.restore();
+  }
+
+  function drawBelltower(g) {
+    const { R } = L, s = R * 1.75, x0 = W - s, y0 = 0, cx = x0 + s / 2, cy = s / 2;
+    g.save(); shadow(g, 2.2, 12);
+    g.fillStyle = '#c8bba1'; g.fillRect(x0 - 2, y0 - 2, s + 4, s + 4);
+    g.restore();
+    const base = [176, 98, 62];
+    const east = light.sx < 0 ? 1.08 : .8, west = light.sx < 0 ? .8 : 1.08;
+    const faces = [
+      [[x0, y0], [x0 + s, y0], .78], [[x0 + s, y0], [x0 + s, y0 + s], east],
+      [[x0 + s, y0 + s], [x0, y0 + s], 1], [[x0, y0 + s], [x0, y0], west]
+    ];
+    const inset = s * .07;
+    faces.forEach(([a, b, k]) => {
+      const ax = a[0] + Math.sign(cx - a[0]) * inset, ay = a[1] + Math.sign(cy - a[1]) * inset;
+      const bx = b[0] + Math.sign(cx - b[0]) * inset, by = b[1] + Math.sign(cy - b[1]) * inset;
+      g.fillStyle = `rgb(${base.map(v => clamp(v * k, 0, 255) | 0).join(',')})`;
+      g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(cx, cy); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(70, 30, 15, .25)'; g.lineWidth = 1;
+      for (let i = 1; i < 6; i++) {
+        const px = ax + (bx - ax) * i / 6, py = ay + (by - ay) * i / 6;
+        g.beginPath(); g.moveTo(px, py); g.lineTo(cx, cy); g.stroke();
+      }
+    });
+    g.fillStyle = '#e9dfc9'; g.beginPath(); g.arc(cx, cy, Math.max(2, s * .05), 0, Math.PI * 2); g.fill();
+  }
+
+  // ---------- corona d'Avvento ----------
+  const WREATH = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+  function wreathCandles() {
+    const p = L.ped, rr = p.r * .7, cr = p.r * .16;
+    const list = WREATH.map((a, i) => ({ x: p.x + Math.cos(a) * rr, y: p.y + Math.sin(a) * rr, r: cr,
+      col: i === 2 ? COL.rosa : COL.viola, lit: LIT.key === 'natale' || (LIT.key === 'avvento' && i < LIT.week) }));
+    if (LIT.key === 'natale') list.push({ x: p.x, y: p.y, r: cr * 1.25, col: '#f6f1e4', lit: true });
+    return list;
+  }
+  function drawPedestal(g, rand) {
+    const p = L.ped;
+    g.save(); shadow(g, 1.1, 8);
+    const pg = g.createRadialGradient(p.x - p.r * .3, p.y - p.r * .3, p.r * .1, p.x, p.y, p.r);
+    pg.addColorStop(0, '#efe8da'); pg.addColorStop(1, '#c2b59c');
+    g.fillStyle = pg; g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
+    g.restore();
+    if (LIT.key === 'avvento' || LIT.key === 'natale') {
+      const rr = p.r * .7, nw = p.r * .22;
+      g.lineCap = 'round';
+      for (let i = 0; i < 260; i++) {
+        const a = rand() * Math.PI * 2, d = rr + (rand() - .5) * nw * 1.4, b = a + (rand() - .5) * 1.6;
+        const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d, l = nw * (.35 + rand() * .4);
+        g.strokeStyle = ['#2f4a2b', '#3d5c35', '#27402a', '#4a6b3d'][i % 4]; g.lineWidth = Math.max(1, nw * .12);
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); g.stroke();
+      }
+      for (let i = 0; i < 16; i++) {
+        const a = rand() * Math.PI * 2, d = rr + (rand() - .5) * nw;
+        g.fillStyle = '#b3242b';
+        g.beginPath(); g.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, Math.max(1.3, nw * .13), 0, Math.PI * 2); g.fill();
+      }
+      wreathCandles().forEach(c => {
+        g.save(); shadow(g, .5, 4);
+        g.fillStyle = c.col; g.beginPath(); g.arc(c.x, c.y, c.r, 0, Math.PI * 2); g.fill();
+        g.restore();
+        g.fillStyle = 'rgba(255, 255, 255, .25)'; g.beginPath(); g.arc(c.x - c.r * .25, c.y - c.r * .25, c.r * .5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#2b2018'; g.beginPath(); g.arc(c.x, c.y, Math.max(.8, c.r * .12), 0, Math.PI * 2); g.fill();
+      });
+    } else {
+      // vaso di terracotta con rosmarino
+      g.fillStyle = '#a65c38'; g.beginPath(); g.arc(p.x, p.y, p.r * .72, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#5b3a26'; g.beginPath(); g.arc(p.x, p.y, p.r * .6, 0, Math.PI * 2); g.fill();
+      for (let i = 0; i < 40; i++) {
+        const a = rand() * Math.PI * 2, d = rand() * p.r * .55;
+        g.fillStyle = ['#5f7a55', '#738f66', '#4c6644'][i % 3];
+        g.beginPath(); g.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, p.r * .12, 0, Math.PI * 2); g.fill();
+        if (SEASON === 'primavera' && i % 4 === 0) {
+          g.fillStyle = '#8e8ad0'; g.beginPath(); g.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, p.r * .045, 0, Math.PI * 2); g.fill();
+        }
+      }
+    }
+  }
+
+  // ---------- luce del giorno (come nel Giardino Zen) ----------
+  const light = { mult: [255, 255, 252], spot: null, sx: 4, sy: 6, blur: 12, lum: 1 };
+  function sunTimes(d) {
+    const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+    const dayLen = 12 + 3.1 * Math.sin(2 * Math.PI * (doy - 80) / 365);
+    const jan = new Date(d.getFullYear(), 0, 1).getTimezoneOffset();
+    const noon = 12.4 + (d.getTimezoneOffset() < jan ? 1 : 0);
+    return { sr: noon - dayLen / 2, ss: noon + dayLen / 2, noon };
+  }
+  function hourNow() {
+    const d = new Date();
+    return ORA !== undefined ? parseFloat(ORA) : d.getHours() + d.getMinutes() / 60;
+  }
+  let lastShadow = '';
+  function computeLight() {
+    const h = hourNow(), { sr, ss, noon } = sunTimes(today());
+    const NIGHT = [58, 66, 112];
+    const keys = [
+      [sr - 1.6, NIGHT, [170, 195, 255, .14]],
+      [sr - .4, [150, 140, 172], [200, 180, 230, .1]],
+      [sr + .3, [246, 220, 208], [255, 210, 180, .2]],
+      [sr + 1.6, [250, 242, 228], [255, 240, 210, .08]],
+      [noon, [255, 255, 252], [255, 255, 245, .04]],
+      [ss - 2, [255, 244, 222], [255, 230, 190, .08]],
+      [ss - .4, [250, 222, 182], [255, 190, 120, .24]],
+      [ss + .5, [172, 156, 180], [215, 175, 205, .1]],
+      [ss + 1.6, NIGHT, [170, 195, 255, .14]]
+    ];
+    let a, b, t;
+    if (h <= keys[0][0] || h >= keys[keys.length - 1][0]) { a = b = keys[0]; t = 0; }
+    else {
+      let i = 0; while (h > keys[i + 1][0]) i++;
+      a = keys[i]; b = keys[i + 1];
+      t = (h - a[0]) / (b[0] - a[0]); t = t * t * (3 - 2 * t);
+    }
+    const mix = (x, y) => x.map((v, k) => v + (y[k] - v) * t);
+    light.mult = mix(a[1], b[1]).map(Math.round);
+    light.spot = mix(a[2], b[2]);
+    light.lum = (light.mult[0] * .3 + light.mult[1] * .59 + light.mult[2] * .11) / 255;
+    const day = clamp((h - sr) / (ss - sr), 0, 1), isDay = h > sr - .3 && h < ss + .3;
+    if (isDay) {
+      const low = 1 - Math.sin(day * Math.PI);
+      light.sx = (day - .5) * 2 * (4 + low * 12); light.sy = 5 + low * 3; light.blur = 10 + low * 6;
+    } else { light.sx = 2; light.sy = 3; light.blur = 18; }
+    light.spotX = isDay ? (day < .5 ? W * .85 : W * .15) : W * .22;
+    light.spotY = isDay ? H * .2 : H * .18;
+    document.body.classList.toggle('night', light.lum < .5);
+    const m = light.mult, base = [201, 162, 126];
+    document.querySelector('meta[name=theme-color]').content =
+      `rgb(${base.map((v, k) => Math.round(v * m[k] / 255)).join(',')})`;
+    // la liturgia e la stagione cambiano a mezzanotte
+    const lit = liturgy(today()), sea = seasonOfYear();
+    const key = [light.sx.toFixed(1), light.sy.toFixed(1), (light.lum * 20) | 0, lit.name, lit.color, sea, W, H].join('|');
+    LIT = lit; SEASON = sea;
+    if (key !== lastShadow) { lastShadow = key; showTempo(); renderScene(); }
+  }
+  function drawLight(g) {
+    const [r, gr, b] = light.mult;
+    if (r < 254 || gr < 254 || b < 250) {
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = `rgb(${r},${gr},${b})`; g.fillRect(0, 0, W, H);
+    }
+    const s = light.spot;
+    if (s && s[3] > .01) {
+      g.globalCompositeOperation = 'screen';
+      const R = Math.max(W, H) * .75;
+      const rg = g.createRadialGradient(light.spotX, light.spotY, 0, light.spotX, light.spotY, R);
+      rg.addColorStop(0, `rgba(${s[0] | 0},${s[1] | 0},${s[2] | 0},${s[3]})`);
+      rg.addColorStop(1, `rgba(${s[0] | 0},${s[1] | 0},${s[2] | 0},0)`);
+      g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  setInterval(computeLight, 30000);
+
+  // ---------- fontana ----------
+  const drops = [];     // increspature toccate
+  function drawFountain(g, now) {
+    const { C, fr } = L, rin = fr * .86, ru = fr * .3;
+    g.save();
+    oct(g, C.x, C.y, rin); g.clip();
+    const wg = g.createRadialGradient(C.x, C.y, ru, C.x, C.y, rin);
+    wg.addColorStop(0, '#6e9ea6'); wg.addColorStop(1, '#46737c');
+    g.fillStyle = wg; g.fillRect(C.x - rin, C.y - rin, rin * 2, rin * 2);
+    // cerchi che partono dalla vaschetta
+    for (let i = 0; i < 4; i++) {
+      const p = ((now / 2600) + i / 4) % 1, r = ru + (rin - ru) * p;
+      g.strokeStyle = `rgba(235, 248, 250, ${.22 * (1 - p)})`; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(C.x, C.y, r, 0, Math.PI * 2); g.stroke();
+    }
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i], p = (now - d.t) / 2200;
+      if (p >= 1) { drops.splice(i, 1); continue; }
+      for (let k = 0; k < 3; k++) {
+        const q = Math.max(0, p - k * .12); if (q <= 0) continue;
+        g.strokeStyle = `rgba(240, 250, 252, ${.5 * (1 - q)})`; g.lineWidth = 1.3;
+        g.beginPath(); g.arc(d.x, d.y, Math.max(0, q * fr * .55), 0, Math.PI * 2); g.stroke();
+      }
+    }
+    // riflessi
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.1 + now / 9000, r = ru * 1.3 + (i * 37 % 10) / 10 * (rin - ru * 1.5);
+      const tw = .5 + .5 * Math.sin(now / 500 + i * 1.7);
+      g.fillStyle = `rgba(255, 255, 255, ${.28 * tw})`;
+      g.beginPath(); g.ellipse(C.x + Math.cos(a) * r, C.y + Math.sin(a) * r, 3, 1.2, a, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+    // vaschetta alta con lo zampillo
+    g.save(); shadow(g, .9, 6);
+    const bg = g.createRadialGradient(C.x - ru * .3, C.y - ru * .3, ru * .1, C.x, C.y, ru);
+    bg.addColorStop(0, '#f1eadc'); bg.addColorStop(1, '#bfb29a');
+    g.fillStyle = bg; g.beginPath(); g.arc(C.x, C.y, ru, 0, Math.PI * 2); g.fill();
+    g.restore();
+    g.fillStyle = '#7fb0b6'; g.beginPath(); g.arc(C.x, C.y, ru * .74, 0, Math.PI * 2); g.fill();
+    const p2 = (now / 900) % 1;
+    g.strokeStyle = `rgba(240, 250, 252, ${.4 * (1 - p2)})`; g.lineWidth = 1;
+    g.beginPath(); g.arc(C.x, C.y, ru * (.25 + .45 * p2), 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#d9cfbc'; g.beginPath(); g.arc(C.x, C.y, ru * .2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255, 255, 255, .8)'; g.beginPath(); g.arc(C.x, C.y, ru * .09, 0, Math.PI * 2); g.fill();
+    // l'acqua che trabocca dalla vaschetta
+    for (let i = 0; i < 18; i++) {
+      const a = i / 18 * Math.PI * 2 + Math.sin(now / 700 + i) * .05;
+      const q = ((now / 600) + i * .37) % 1;
+      g.fillStyle = `rgba(230, 245, 248, ${.55 * (1 - q)})`;
+      g.beginPath(); g.arc(C.x + Math.cos(a) * ru * (1.04 + q * .18), C.y + Math.sin(a) * ru * (1.04 + q * .18), 1.1, 0, Math.PI * 2); g.fill();
+    }
+  }
+
+  // ---------- lumi votivi ----------
+  // si ricorda solo quando sono stati accesi; l'intenzione mai
+  let lumi = (store('lumi') || []).filter(l => l && l.s < 28 && Date.now() - l.t < l.d);
+  const smokes = [];
+  let intention = null;
+  const saveLumi = () => store('lumi', lumi.map(({ s, t, d }) => ({ s, t, d })));
+
+  function lightCandle(text) {
+    const used = new Set(lumi.map(l => l.s));
+    let free = slots.map((_, i) => i).filter(i => !used.has(i));
+    if (!free.length) {
+      const oldest = lumi.reduce((a, b) => (a.t < b.t ? a : b));
+      lumi = lumi.filter(l => l !== oldest); free = [oldest.s];
+    }
+    const s = free[(Math.random() * free.length) | 0];
+    lumi.push({ s, t: Date.now(), d: LUME_MS });
+    saveLumi();
+    strike();
+    intention = text ? { text, t: performance.now(), s } : null;
+    if (!text) toast('Il lume è acceso.', 3500);
+  }
+
+  function flameK(l, nowMs) {
+    const age = nowMs - l.t, p = age / l.d;
+    const born = clamp(age / 1400, 0, 1);
+    const end = p > .96 ? clamp((1 - p) / .04, 0, 1) : 1;
+    return born * end;
+  }
+
+  function drawLumiBodies(g) {
+    const cr = L.cs * .38;
+    lumi.forEach(l => {
+      const s = slots[l.s]; if (!s) return;
+      const rg = g.createRadialGradient(s.x, s.y, cr * .3, s.x, s.y, cr);
+      rg.addColorStop(0, '#d3474a'); rg.addColorStop(1, '#8e1d23');
+      g.fillStyle = rg; g.beginPath(); g.arc(s.x, s.y, cr, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#eadcbf'; g.beginPath(); g.arc(s.x, s.y, cr * .6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#2b2018'; g.beginPath(); g.arc(s.x, s.y, Math.max(.7, cr * .1), 0, Math.PI * 2); g.fill();
+    });
+  }
+
+  function flame(g, x, y, r, k, seed, now, night) {
+    if (k <= 0) return;
+    const fl = .82 + .12 * Math.sin(now / 130 + seed * 7) + .06 * Math.sin(now / 47 + seed * 3);
+    const R = r * (3 + night * 9) * fl * k;
+    const rg = g.createRadialGradient(x, y, 0, x, y, R);
+    rg.addColorStop(0, `rgba(255, 196, 110, ${(.35 + night * .35) * k})`);
+    rg.addColorStop(.35, `rgba(255, 150, 70, ${(.12 + night * .18) * k})`);
+    rg.addColorStop(1, 'rgba(255, 130, 60, 0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
+    const ox = Math.sin(now / 210 + seed) * r * .08;
+    g.fillStyle = `rgba(255, 236, 190, ${.95 * k})`;
+    g.beginPath(); g.ellipse(x + ox, y - r * .1, r * .3 * k * fl, r * .42 * k * fl, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = `rgba(255, 255, 245, ${k})`;
+    g.beginPath(); g.arc(x + ox, y - r * .05, r * .13 * k, 0, Math.PI * 2); g.fill();
+  }
+
+  function drawGlows(g, now) {
+    const night = clamp((.85 - light.lum) / .45, 0, 1);
+    g.globalCompositeOperation = 'screen';
+    // luce che esce dalla porta socchiusa della cappella
+    const { door, R, t, f0, wk } = L;
+    const dg = g.createLinearGradient(0, R, 0, f0 + wk * .9);
+    dg.addColorStop(0, `rgba(255, 200, 120, ${.25 + night * .45})`);
+    dg.addColorStop(1, 'rgba(255, 190, 110, 0)');
+    g.fillStyle = dg;
+    g.beginPath();
+    g.moveTo(door.x + door.w * .28, R + t); g.lineTo(door.x + door.w * .5, R + t);
+    g.lineTo(door.x + door.w * .9, f0 + wk * .9); g.lineTo(door.x - door.w * .1, f0 + wk * .9); g.closePath();
+    g.fill();
+    // fiammelle
+    const nowMs = Date.now(), cr = L.cs * .38;
+    lumi.forEach(l => { const s = slots[l.s]; if (s) flame(g, s.x, s.y, cr, flameK(l, nowMs), l.s, now, night); });
+    wreathCandles().forEach((c, i) => { if (c.lit) flame(g, c.x, c.y, c.r * 1.1, 1, 40 + i, now, night); });
+    g.globalCompositeOperation = 'source-over';
+    // fumo dei lumi che si spengono
+    for (let i = smokes.length - 1; i >= 0; i--) {
+      const sm = smokes[i], p = (now - sm.t) / 6000;
+      if (p >= 1) { smokes.splice(i, 1); continue; }
+      for (let k = 0; k < 5; k++) {
+        const q = clamp(p * 1.4 - k * .08, 0, 1); if (!q) continue;
+        g.fillStyle = `rgba(210, 205, 200, ${.18 * (1 - q)})`;
+        g.beginPath(); g.arc(sm.x + Math.sin(q * 6 + k) * 4, sm.y - q * 26 - k * 3, 2 + q * 7, 0, Math.PI * 2); g.fill();
+      }
+    }
+  }
+
+  function drawIntention(g, now) {
+    if (!intention) return;
+    const age = now - intention.t, T = 13000;
+    if (age > T) { intention = null; return; }
+    const a = Math.min(1, age / 1500) * (age > T - 5000 ? (T - age) / 5000 : 1);
+    const s = slots[intention.s];
+    const x = clamp(s ? s.x : W / 2, W * .25, W * .75), y = L.g0 + L.m * .07 - age / T * 14;
+    const night = light.lum < .5;
+    g.save();
+    g.font = `italic ${Math.round(clamp(L.m * .038, 17, 26))}px Georgia, serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = night ? 'rgba(20, 18, 30, .9)' : 'rgba(250, 244, 230, .95)'; g.shadowBlur = 12 * dpr;
+    g.fillStyle = night ? `rgba(250, 232, 200, ${a})` : `rgba(80, 55, 40, ${a})`;
+    g.fillText(intention.text, x, y);
+    g.restore();
+  }
+
+  // ---------- disegno ----------
+  function frame(now) {
+    requestAnimationFrame(frame);
+    try { draw(now); } catch (err) { console.error(err); }
+  }
+  let lastPrune = 0;
+  function draw(now) {
+    if (!scene) return;
+    if (now - lastPrune > 1000) {
+      lastPrune = now;
+      const t = Date.now(), before = lumi.length;
+      lumi = lumi.filter(l => {
+        if (t - l.t < l.d) return true;
+        const s = slots[l.s]; if (s) smokes.push({ x: s.x, y: s.y, t: now });
+        return false;
+      });
+      if (lumi.length !== before) saveLumi();
+    }
+    const g = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(scene, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawFountain(g, now);
+    drawLumiBodies(g);
+    drawLight(g);
+    drawGlows(g, now);
+    drawIntention(g, now);
+    drawWaves(g, now);
+    drawRosary(g, now);
+  }
+
+  // ---------- suoni ----------
+  let ac = null, master = null, amb = null, soundOn = store('suoni') !== false, entered = false;
+  function initAudio() {
+    if (!entered) { entered = true; document.getElementById('intro').classList.add('gone'); }
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC();
+    master = ac.createGain(); master.gain.value = soundOn ? 1 : 0; master.connect(ac.destination);
+    startAmbient();
+  }
+  function noiseBuffer(sec, brown) {
+    const len = ac.sampleRate * sec, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      if (brown) { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w * .5;
+    }
+    return buf;
+  }
+  function startAmbient() {
+    const out = ac.createGain(); out.gain.value = 0; out.connect(master);
+    out.gain.setTargetAtTime(1, ac.currentTime, 2);
+    // la fontana: un fruscio d'acqua che respira piano
+    const ws = ac.createBufferSource(); ws.buffer = noiseBuffer(4, false); ws.loop = true;
+    const wf = ac.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 1100; wf.Q.value = .7;
+    const wg = ac.createGain(); wg.gain.value = .05;
+    ws.connect(wf).connect(wg).connect(out); ws.start();
+    const bs = ac.createBufferSource(); bs.buffer = noiseBuffer(5, true); bs.loop = true;
+    const bf = ac.createBiquadFilter(); bf.type = 'lowpass'; bf.frequency.value = 420;
+    const bgn = ac.createGain(); bgn.gain.value = .045;
+    bs.connect(bf).connect(bgn).connect(out); bs.start();
+    amb = { out, wf, wg, nextDrop: 0, nextBird: ac.currentTime + 3, nextCricket: 0 };
+    setInterval(ambientTick, 150);
+  }
+  function chirp(t, f0, f1, d, vol, pan) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.01, d / 4));
+    g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    let node = o.connect(g);
+    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; node = node.connect(p); }
+    node.connect(amb.out); o.start(t); o.stop(t + d + .02);
+  }
+  function ambientTick() {
+    if (!amb) return;
+    const now = ac.currentTime;
+    if (Math.random() < .1) {
+      amb.wf.frequency.setTargetAtTime(800 + Math.random() * 700, now, .8);
+      amb.wg.gain.setTargetAtTime(.035 + Math.random() * .03, now, .9);
+    }
+    if (now > amb.nextDrop) {
+      const f = 700 + Math.random() * 900;
+      chirp(now + .02, f, f * 1.7, .06, .012, (Math.random() - .5) * .5);
+      amb.nextDrop = now + .12 + Math.random() * .6;
+    }
+    if (light.lum > .8 && SEASON !== 'inverno' && now > amb.nextBird) {
+      let t = now + .05; const n = 2 + Math.random() * 5 | 0, base = 2300 + Math.random() * 1800, pan = Math.random() * 1.6 - .8;
+      for (let i = 0; i < n; i++) {
+        const d = .05 + Math.random() * .09, f0 = base * (.9 + Math.random() * .3);
+        chirp(t, f0, f0 * (Math.random() < .5 ? 1.35 : .72), d, .014, pan);
+        t += d + .03 + Math.random() * .09;
+      }
+      amb.nextBird = now + (SEASON === 'primavera' ? 3 : 7) + Math.random() * 9;
+    }
+    if (light.lum > .8 && SEASON === 'inverno' && now > amb.nextBird) {
+      // d'inverno solo qualche pettirosso
+      const f = 3400 + Math.random() * 900;
+      chirp(now + .05, f, f * .8, .12, .01, Math.random() - .5);
+      amb.nextBird = now + 12 + Math.random() * 14;
+    }
+    if (light.lum < .6 && SEASON === 'estate' && now > amb.nextCricket) {
+      const f = 4300 + Math.random() * 200;
+      for (let i = 0; i < 3; i++) chirp(now + .02 + i * .045, f, f, .035, .006, .3);
+      amb.nextCricket = now + .5 + Math.random() * .5;
+    }
+  }
+  function bell(f, vol) {
+    if (!ac) return;
+    const t = ac.currentTime, out = ac.createGain(); out.gain.value = vol; out.connect(master);
+    [[1, 1, 6], [2.01, .45, 4.5], [2.76, .3, 3.5], [4.07, .15, 2.5], [5.43, .08, 2]].forEach(([m, a, dur]) => {
+      [0, 1.3].forEach(det => {
+        const o = ac.createOscillator(); o.frequency.value = f * m + det;
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a * .5, t + .008);
+        g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        o.connect(g).connect(out); o.start(t); o.stop(t + dur + .1);
+      });
+    });
+  }
+  // il fiammifero che si accende
+  function strike() {
+    if (!ac) return;
+    const t = ac.currentTime;
+    const src = ac.createBufferSource(); src.buffer = noiseBuffer(.6, false);
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .01);
+    g.gain.exponentialRampToValueAtTime(.02, t + .18); g.gain.exponentialRampToValueAtTime(.0001, t + .5);
+    src.connect(hp).connect(g).connect(master); src.start(t); src.stop(t + .6);
+    const s2 = ac.createBufferSource(); s2.buffer = noiseBuffer(1, true);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    const g2 = ac.createGain();
+    g2.gain.setValueAtTime(0, t + .08); g2.gain.linearRampToValueAtTime(.18, t + .2); g2.gain.exponentialRampToValueAtTime(.0001, t + .9);
+    s2.connect(lp).connect(g2).connect(master); s2.start(t + .05); s2.stop(t + 1);
+    setTimeout(() => bell(392, .05), 700);
+  }
+  function plink() {
+    if (!ac || !amb) return;
+    const t = ac.currentTime;
+    [0, .09, .2].forEach((d, i) => { const f = 600 + Math.random() * 500; chirp(t + d, f, f * 2.1, .09, .03 / (i + 1), 0); });
+  }
+
+  // ---------- interfaccia ----------
+  const panel = document.getElementById('panel'), toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function toast(text, ms) {
+    toastEl.textContent = text; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+  }
+  function openLume() {
+    initAudio();
+    panel.innerHTML = '<h2>Accendi un lume</h2>' +
+      '<input id="intent" maxlength="60" autocomplete="off" placeholder="per chi, o per cosa (se vuoi)">' +
+      '<p class="hint">Puoi anche non scrivere nulla.<br>Non viene salvato: resta tra te e Dio.</p>' +
+      '<div class="opts"><button data-act="light">accendi</button><button data-act="close">non ora</button></div>';
+    panel.hidden = false;
+    setTimeout(() => { const i = document.getElementById('intent'); if (i) i.focus(); }, 60);
+  }
+  panel.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.act === 'light') {
+      const v = (document.getElementById('intent').value || '').trim();
+      panel.hidden = true; panel.innerHTML = '';
+      lightCandle(v);
+    } else { panel.hidden = true; panel.innerHTML = ''; }
+  });
+  panel.addEventListener('keydown', e => {
+    if (e.key === 'Enter') panel.querySelector('[data-act=light]').click();
+    if (e.key === 'Escape') panel.querySelector('[data-act=close]').click();
+  });
+  panel.addEventListener('pointerdown', e => e.stopPropagation());
+
+  document.getElementById('bLume').addEventListener('click', openLume);
+  const bS = document.getElementById('bSuoni');
+  const labelS = () => { bS.textContent = soundOn ? 'suoni: sì' : 'suoni: no'; };
+  labelS();
+  bS.addEventListener('click', () => {
+    soundOn = !soundOn; store('suoni', soundOn); labelS();
+    initAudio();
+    if (master) master.gain.setTargetAtTime(soundOn ? 1 : 0, ac.currentTime, .4);
+  });
+
+  const ORE = n => n <= 1 ? 'circa un’ora' : `circa ${n} ore`;
+  cv.addEventListener('pointerdown', e => {
+    const first = !entered;
+    initAudio();
+    if (!panel.hidden) { panel.hidden = true; panel.innerHTML = ''; return; }
+    if (first) return;
+    if (ros) { rosStep(1); return; }
+    if (!prayEl.hidden) { prayNext(); return; }
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    // il campanile: suona e si prega l'Angelus
+    const bt = L.R * 1.75;
+    if (x > W - bt - 4 && y < bt + 4) { ringAngelus(false); openAngelus(); return; }
+    // un lume acceso?
+    const hit = lumi.find(l => { const s = slots[l.s]; return s && Math.hypot(s.x - x, s.y - y) < L.cs * .55; });
+    if (hit) {
+      const d = new Date(hit.t), left = hit.d - (Date.now() - hit.t);
+      const hh = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+      const mins = Math.round(left / 6e4);
+      toast(`Acceso alle ${hh}. ` + (mins >= 50 ? `Arde ancora per ${ORE(Math.round(mins / 60))}.` : 'Arde ancora per qualche minuto.'), 4200);
+      return;
+    }
+    if (L.stands.some(st => Math.abs(x - st.x) < st.w / 2 + 6 && Math.abs(y - st.y) < st.h / 2 + 6)) { openLume(); return; }
+    const p = L.ped;
+    if (Math.hypot(x - p.x, y - p.y) < p.r * 1.15) {
+      bell(523, .06);
+      if (LIT.key === 'avvento') {
+        const w = LIT.week, lit = ADVENT.slice(0, w).map(a => a.c);
+        const names = lit.length > 1 ? lit.slice(0, -1).join(', ') + ' e ' + lit[lit.length - 1] : lit[0];
+        toast(`${ORD[w - 1][0].toUpperCase() + ORD[w - 1].slice(1)} settimana di Avvento: ` +
+          `${w === 1 ? 'arde la candela' : 'ardono le candele'} ${names}. «${ADVENT[w - 1].p}»`, 7000);
+      } else if (LIT.key === 'natale') toast('Tempo di Natale. «Oggi è nato per voi un Salvatore.»', 6000);
+      else toast(LIT.name + '.', 3500);
+      return;
+    }
+    const d = L.door;
+    if (Math.abs(x - d.x) < d.w * .65 && y < L.f0 + L.wk * .8 && y > L.R - 6) {
+      bell(330, .04);
+      toast('La cappella si sta preparando. Presto si potrà entrare.', 4200);
+      return;
+    }
+    if (Math.hypot(x - L.C.x, y - L.C.y) < L.fr * .86) {
+      drops.push({ x, y, t: performance.now() });
+      plink();
+    }
+  });
+
+  // ---------- preghiere della tradizione ----------
+  const SEGNO = 'Nel nome del Padre e del Figlio e dello Spirito Santo. Amen.';
+  const PN = 'Padre nostro, che sei nei cieli, sia santificato il tuo nome, venga il tuo regno, sia fatta la tua volontà, come in cielo così in terra. Dacci oggi il nostro pane quotidiano, e rimetti a noi i nostri debiti come anche noi li rimettiamo ai nostri debitori, e non abbandonarci alla tentazione, ma liberaci dal male. Amen.';
+  const AVE = 'Ave, o Maria, piena di grazia, il Signore è con te. Tu sei benedetta fra le donne e benedetto è il frutto del tuo seno, Gesù. Santa Maria, Madre di Dio, prega per noi peccatori, adesso e nell’ora della nostra morte. Amen.';
+  const GLORIA = 'Gloria al Padre e al Figlio e allo Spirito Santo. Come era nel principio, e ora e sempre, nei secoli dei secoli. Amen.';
+  const OGESU = 'O Gesù, perdona le nostre colpe, preservaci dal fuoco dell’inferno, porta in cielo tutte le anime, specialmente le più bisognose della tua misericordia.';
+  const SALVE = 'Salve, Regina, madre di misericordia, vita, dolcezza e speranza nostra, salve. A te ricorriamo, esuli figli di Eva; a te sospiriamo, gementi e piangenti in questa valle di lacrime. Orsù dunque, avvocata nostra, rivolgi a noi gli occhi tuoi misericordiosi. E mostraci, dopo questo esilio, Gesù, il frutto benedetto del tuo seno. O clemente, o pia, o dolce Vergine Maria.';
+
+  // ---------- campana e Angelus ----------
+  const waves = [];
+  function churchBell(f, vol, when) {
+    setTimeout(() => waves.push(performance.now()), when * 1000);
+    if (!ac) return;
+    const t = ac.currentTime + when, out = ac.createGain();
+    out.gain.value = vol; out.connect(master);
+    [[.5, .45, 10], [1, 1, 8], [1.19, .5, 6], [1.5, .3, 5], [2, .45, 4.5], [2.52, .18, 3.5], [3.01, .12, 3]]
+      .forEach(([m, a, dur]) => [0, .8].forEach(det => {
+        const o = ac.createOscillator(); o.frequency.value = f * m + det;
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a * .4, t + .006);
+        g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        o.connect(g).connect(out); o.start(t); o.stop(t + dur + .1);
+      }));
+    // il colpo del battacchio
+    const n = ac.createBufferSource(); n.buffer = noiseBuffer(.1, false);
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 4; bp.Q.value = 2;
+    const ng = ac.createGain(); ng.gain.setValueAtTime(.25, t); ng.gain.exponentialRampToValueAtTime(.0001, t + .08);
+    n.connect(bp).connect(ng).connect(out); n.start(t); n.stop(t + .1);
+  }
+  // tre rintocchi per tre volte, poi lo scampanio (a mezzogiorno); al tocco solo tre
+  function ringAngelus(full) {
+    const T = [0, 2.2, 4.4];
+    if (!full) { T.forEach(t => churchBell(196, .22, t)); return; }
+    [0, 9, 18].forEach(o => T.forEach(t => churchBell(196, .22, o + t)));
+    for (let i = 0; i < 10; i++) churchBell(i % 2 ? 165 : 196, .16, 27 + i * 1.15);
+  }
+  function drawWaves(g, now) {
+    if (!waves.length) return;
+    const s = L.R * 1.75, cx = W - s / 2, cy = s / 2, night = light.lum < .5;
+    for (let i = waves.length - 1; i >= 0; i--) {
+      const p = (now - waves[i]) / 2600;
+      if (p >= 1) { waves.splice(i, 1); continue; }
+      if (p < 0) continue;
+      for (let k = 0; k < 2; k++) {
+        const q = p - k * .15; if (q <= 0) continue;
+        g.strokeStyle = night ? `rgba(255, 236, 200, ${.4 * (1 - q)})` : `rgba(255, 250, 238, ${.55 * (1 - q)})`;
+        g.lineWidth = 2;
+        g.beginPath(); g.arc(cx, cy, s * .5 + q * s * 2.2, 0, Math.PI * 2); g.stroke();
+      }
+    }
+  }
+
+  const prayEl = document.getElementById('pray');
+  let prayIdx = 0, praySteps = [];
+  const aveLine = '<span class="ave">' + AVE + '</span>';
+  function angelusSteps() {
+    if (LIT.key === 'pasqua') return { name: 'Regina Coeli', steps: [
+      'Regina dei cieli, rallegrati, alleluia.<br>Cristo, che hai portato nel grembo, alleluia,<br>è risorto, come aveva promesso, alleluia.<br>Prega il Signore per noi, alleluia.',
+      'Gioisci e rallegrati, Vergine Maria, alleluia.<br><i>Il Signore è veramente risorto, alleluia.</i>',
+      '<b>Preghiamo.</b> O Dio, che nella gloriosa risurrezione del tuo Figlio hai ridato la gioia al mondo intero, per intercessione di Maria Vergine concedi a noi di godere la gioia della vita senza fine. Per Cristo nostro Signore. Amen.',
+      GLORIA + '<span class="ave">(tre volte)</span>'] };
+    return { name: 'Angelus', steps: [
+      'L’angelo del Signore portò l’annuncio a Maria.<br><i>Ed ella concepì per opera dello Spirito Santo.</i>' + aveLine,
+      'Eccomi, sono la serva del Signore.<br><i>Si compia in me la tua parola.</i>' + aveLine,
+      'E il Verbo si fece carne.<br><i>E venne ad abitare in mezzo a noi.</i>' + aveLine,
+      'Prega per noi, santa Madre di Dio.<br><i>Perché siamo resi degni delle promesse di Cristo.</i>',
+      '<b>Preghiamo.</b> Infondi nel nostro spirito la tua grazia, o Padre; tu, che nell’annuncio dell’angelo ci hai rivelato l’incarnazione del tuo Figlio, per la sua passione e la sua croce guidaci alla gloria della risurrezione. Per Cristo nostro Signore. Amen.',
+      GLORIA + '<span class="ave">(tre volte)</span>'] };
+  }
+  let prayName = '';
+  function openAngelus() {
+    initAudio();
+    const a = angelusSteps();
+    prayName = a.name; praySteps = a.steps; prayIdx = 0;
+    showPray();
+  }
+  function showPray() {
+    const last = prayIdx === praySteps.length - 1;
+    prayEl.innerHTML = `<small class="lbl">${prayName} · ${prayIdx + 1} di ${praySteps.length}</small>` +
+      `<p class="txt">${praySteps[prayIdx]}</p>` +
+      `<div class="opts"><button data-p="next">${last ? 'amen' : 'avanti'}</button><button data-p="close">chiudi</button></div>`;
+    prayEl.hidden = false;
+  }
+  function prayNext() {
+    if (prayIdx < praySteps.length - 1) { prayIdx++; showPray(); }
+    else { prayEl.hidden = true; bell(523, .05); }
+  }
+  prayEl.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    b.dataset.p === 'next' ? prayNext() : (prayEl.hidden = true);
+  });
+  prayEl.addEventListener('pointerdown', e => e.stopPropagation());
+  document.getElementById('bAngelus').addEventListener('click', () => { ringAngelus(false); openAngelus(); });
+  const labelA = () => { document.getElementById('bAngelus').textContent = LIT.key === 'pasqua' ? 'regina coeli' : 'angelus'; };
+  labelA();
+
+  // a mezzogiorno vero, se il chiostro è aperto, la campana suona da sola
+  setInterval(() => {
+    labelA();
+    const d = new Date(), key = d.toDateString();
+    if (!entered || d.getHours() !== 12 || d.getMinutes() > 4 || store('angelus') === key) return;
+    store('angelus', key);
+    ringAngelus(true);
+    toast(`Mezzogiorno: suona l’${LIT.key === 'pasqua' ? 'ora del Regina Coeli' : 'Angelus'}. Tocca il campanile per pregarlo.`, 9000);
+  }, 20000);
+
+  // ---------- Rosario ----------
+  const MISTERI = {
+    gaudiosi: { agg: 'gaudioso', list: ['L’annuncio dell’angelo a Maria', 'La visita di Maria a santa Elisabetta',
+      'La nascita di Gesù a Betlemme', 'La presentazione di Gesù al tempio', 'Il ritrovamento di Gesù nel tempio'] },
+    dolorosi: { agg: 'doloroso', list: ['L’agonia di Gesù nell’orto degli ulivi', 'La flagellazione di Gesù',
+      'La coronazione di spine', 'Gesù sale al Calvario portando la croce', 'La crocifissione e la morte di Gesù'] },
+    gloriosi: { agg: 'glorioso', list: ['La risurrezione di Gesù', 'L’ascensione di Gesù al cielo',
+      'La discesa dello Spirito Santo', 'L’assunzione di Maria al cielo', 'L’incoronazione di Maria regina del cielo e della terra'] },
+    luminosi: { agg: 'della luce', list: ['Il battesimo di Gesù nel Giordano', 'Le nozze di Cana',
+      'L’annuncio del Regno di Dio e l’invito alla conversione', 'La trasfigurazione di Gesù', 'L’istituzione dell’Eucaristia'] }
+  };
+  const PER_GIORNO = ['gloriosi', 'gaudiosi', 'dolorosi', 'gloriosi', 'luminosi', 'dolorosi', 'gaudiosi'];
+  const NUM = ['Primo', 'Secondo', 'Terzo', 'Quarto', 'Quinto'];
+  const VIRTU = ['per la fede', 'per la speranza', 'per la carità'];
+
+  function rosarySteps(kind) {
+    const M = MISTERI[kind], s = [];
+    s.push({ b: 'cross', t: 'Segno della croce', x: SEGNO + '<br><br>O Dio, vieni a salvarmi.<br><i>Signore, vieni presto in mio aiuto.</i>' });
+    s.push({ b: 'p0', t: 'Padre nostro', x: PN });
+    VIRTU.forEach((v, i) => s.push({ b: 'p' + (i + 1), t: 'Ave Maria', m: v, x: AVE }));
+    s.push({ b: 'p4', t: 'Gloria', x: GLORIA });
+    M.list.forEach((name, d) => {
+      const head = `${NUM[d]} mistero ${M.agg}`;
+      s.push({ b: 'l' + d * 11, t: head, m: name, x: '<i>Padre nostro</i><br>' + PN, decade: d });
+      for (let k = 1; k <= 10; k++) s.push({ b: 'l' + (d * 11 + k), t: `Ave Maria · ${k} di 10`, m: name, x: AVE, decade: d });
+      s.push({ b: 'l' + (d * 11 + 10), t: 'Gloria', m: name, x: GLORIA + '<br><br>' + OGESU, end: true });
+    });
+    s.push({ b: 'medal', t: 'Salve Regina', x: SALVE });
+    s.push({ b: 'cross', t: 'Segno della croce', x: SEGNO, last: true });
+    return s;
+  }
+
+  let ros = null, rosText = store('rosTesto') !== false;
+  const rosEl = document.getElementById('ros');
+  function openRosary() {
+    initAudio();
+    const kind = PER_GIORNO[today().getDay()];
+    ros = { kind, steps: rosarySteps(kind), i: 0 };
+    document.body.classList.add('rosary');
+    rosEl.hidden = false;
+    showRos();
+    toast(`Oggi si pregano i misteri ${kind === 'luminosi' ? 'della luce' : kind}. Tocca dove vuoi per andare avanti.`, 5200);
+  }
+  function closeRosary() {
+    ros = null; rosEl.hidden = true;
+    document.body.classList.remove('rosary');
+  }
+  function showRos() {
+    const st = ros.steps[ros.i];
+    document.getElementById('rosLbl').textContent =
+      `Misteri ${ros.kind === 'luminosi' ? 'della luce' : ros.kind}` + (st.decade !== undefined ? ` · ${ORD[st.decade]} decina` : '');
+    document.getElementById('rosTitle').textContent = st.t;
+    const my = document.getElementById('rosMyst');
+    my.textContent = st.m || ''; my.hidden = !st.m;
+    const tx = document.getElementById('rosText');
+    tx.innerHTML = st.x; tx.hidden = !rosText;
+    document.getElementById('rosTxtB').textContent = rosText ? 'nascondi testo' : 'mostra testo';
+    rosEl.querySelector('[data-r=next]').textContent = st.last ? 'amen' : 'avanti';
+  }
+  function rosStep(dir) {
+    if (!ros) return;
+    const st = ros.steps[ros.i];
+    if (dir > 0 && st.last) {
+      closeRosary(); bell(392, .07);
+      toast('Il Rosario è concluso. Maria ti accompagni.', 5000);
+      return;
+    }
+    ros.i = clamp(ros.i + dir, 0, ros.steps.length - 1);
+    const nx = ros.steps[ros.i];
+    tock();
+    if (dir > 0 && nx.end) bell(659, .035);
+    showRos();
+  }
+  rosEl.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const r = b.dataset.r;
+    if (r === 'next') rosStep(1);
+    else if (r === 'back') rosStep(-1);
+    else if (r === 'txt') { rosText = !rosText; store('rosTesto', rosText); showRos(); }
+    else closeRosary();
+  });
+  rosEl.addEventListener('pointerdown', e => e.stopPropagation());
+  document.getElementById('bRosario').addEventListener('click', openRosary);
+  window.addEventListener('keydown', e => {
+    if (!ros) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); rosStep(1); }
+    if (e.key === 'ArrowLeft') rosStep(-1);
+    if (e.key === 'Escape') closeRosary();
+  });
+
+  // il suono del grano che scorre tra le dita
+  function tock() {
+    if (!ac) return;
+    const t = ac.currentTime;
+    [[1250, .05, .05], [420, .05, .09]].forEach(([f, v, d]) => {
+      const o = ac.createOscillator(); o.type = 'triangle';
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .7, t + d);
+      const g = ac.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g).connect(master); o.start(t); o.stop(t + d + .02);
+    });
+  }
+
+  // la corona del Rosario disegnata sotto il riquadro
+  function rosaryGeom() {
+    const top = rosEl.getBoundingClientRect().bottom + 14, bottom = H - 14;
+    const r = Math.max(40, Math.min(W * .38, (bottom - top) / 3.25));
+    const cx = W / 2, cy = top + r * 1.05;
+    const pos = {};
+    const gap = .16;
+    for (let i = 0; i < 55; i++) {
+      const a = Math.PI / 2 + gap + (Math.PI * 2 - 2 * gap) * i / 54;
+      pos['l' + i] = { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, big: i % 11 === 0 };
+    }
+    const my = cy + r;
+    pos.medal = { x: cx, y: my };
+    [[4, .2, true], [3, .31, false], [2, .4, false], [1, .49, false], [0, .62, true]]
+      .forEach(([k, f, big]) => { pos['p' + k] = { x: cx, y: my + r * f, big }; });
+    pos.cross = { x: cx, y: my + r * .76 };
+    return { r, cx, cy, my, pos };
+  }
+  function drawRosary(g, now) {
+    if (!ros) return;
+    const { r, cx, cy, my, pos } = rosaryGeom();
+    const cur = ros.steps[ros.i].b;
+    const night = light.lum < .5;
+    g.fillStyle = night ? 'rgba(15, 12, 20, .5)' : 'rgba(40, 28, 18, .42)';
+    g.fillRect(0, 0, W, H);
+    // catenella
+    g.strokeStyle = 'rgba(214, 206, 190, .75)'; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(cx, cy, r, Math.PI / 2 + .02, Math.PI / 2 + Math.PI * 2 - .02); g.stroke();
+    g.beginPath(); g.moveTo(cx, my); g.lineTo(cx, pos.cross.y); g.stroke();
+    const sr = Math.max(3.2, r * .034), br = Math.max(4.6, r * .05);
+    Object.entries(pos).forEach(([k, p]) => {
+      if (k === 'cross' || k === 'medal') return;
+      const rad = p.big ? br : sr, on = k === cur;
+      if (on) {
+        const pulse = .8 + .2 * Math.sin(now / 400);
+        const hg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 5);
+        hg.addColorStop(0, `rgba(255, 214, 140, ${.75 * pulse})`); hg.addColorStop(1, 'rgba(255, 214, 140, 0)');
+        g.fillStyle = hg; g.beginPath(); g.arc(p.x, p.y, rad * 5, 0, Math.PI * 2); g.fill();
+      }
+      const bg = g.createRadialGradient(p.x - rad * .35, p.y - rad * .35, rad * .1, p.x, p.y, rad);
+      bg.addColorStop(0, on ? '#f3d9a6' : '#a77d55'); bg.addColorStop(1, on ? '#b4823f' : '#5b3d24');
+      g.fillStyle = bg; g.beginPath(); g.arc(p.x, p.y, rad * (on ? 1.15 : 1), 0, Math.PI * 2); g.fill();
+    });
+    // medaglia
+    const mOn = cur === 'medal';
+    g.fillStyle = mOn ? '#f4e3b5' : '#cfd2d4';
+    g.beginPath(); g.ellipse(cx, my, br * 1.1, br * 1.4, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(90, 90, 95, .5)'; g.lineWidth = 1; g.stroke();
+    // croce
+    const c = pos.cross, cl = r * .3, cw = Math.max(3, r * .045), on = cur === 'cross';
+    if (on) {
+      const hg = g.createRadialGradient(c.x, c.y + cl * .4, 0, c.x, c.y + cl * .4, cl);
+      hg.addColorStop(0, 'rgba(255, 214, 140, .6)'); hg.addColorStop(1, 'rgba(255, 214, 140, 0)');
+      g.fillStyle = hg; g.beginPath(); g.arc(c.x, c.y + cl * .4, cl, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = on ? '#c9965a' : '#6e4a2c';
+    g.fillRect(c.x - cw / 2, c.y, cw, cl);
+    g.fillRect(c.x - cl * .33, c.y + cl * .26, cl * .66, cw);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
