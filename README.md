@@ -2,7 +2,9 @@
 
 Un piccolo chiostro dove fermarsi a pregare: *accendi un lume · affida · ringrazia*.
 
-Basta aprire `index.html` in un browser: è un unico file, senza installazioni e senza connessione.
+Online: **https://chiostro-del-cuore.vercel.app**
+
+Oppure basta aprire `index.html` in un browser: è un unico file, senza installazioni e senza connessione.
 
 ## Cosa c'è
 
