@@ -22,7 +22,7 @@ Il chiostro ricorda solo, sul dispositivo, quando sono stati accesi i lumi. Le i
 ## Fonti
 
 - Salmi: traduzione di mons. Antonio Martini (1769-1781), testo di pubblico dominio.
-- Canti: registrazioni da Wikimedia Commons, ascoltate direttamente dal sito di Commons (serve la connessione):
+- Canti: registrazioni da Wikimedia Commons, copiate nel sito (cartella `canti/`, in MP3) secondo le loro licenze:
   Rorate caeli, Puer natus est e Veni Creator di Membeth (pubblico dominio); Victimae paschali laudes di Makemi (pubblico dominio);
   Alma Redemptoris Mater di Rick Dechance (CC BY-SA 3.0); Ave Maria della Schola Gregoriana (CC BY-SA 3.0);
   Pange lingua di Gareth Hughes (CC BY-SA 3.0); Salve Regina dei Petits Chanteurs de Passy (CC BY-SA 3.0);

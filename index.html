@@ -1668,7 +1668,9 @@
     return CANTI_TEMPO[LIT.key] || CANTI_TEMPO.ordinario;
   }
   const canto = id => CANTI.find(c => c.id === id);
-  const mp3 = c => COMMONS + 'transcoded/' + c.f + '/' + c.f.split('/').pop() + '.mp3';
+  // i file sono nel sito (cartella canti/); Commons resta solo come riserva
+  const mp3 = c => 'canti/' + c.id + '.mp3';
+  const mp3Commons = c => COMMONS + 'transcoded/' + c.f + '/' + c.f.split('/').pop() + '.mp3';
   const pagina = c => 'https://commons.wikimedia.org/wiki/File:' + c.f.split('/').pop();
 
   let player = null, playing = null;
@@ -1691,7 +1693,12 @@
     player.addEventListener('timeupdate', refreshPlay);
     player.addEventListener('play', refreshPlay); player.addEventListener('pause', refreshPlay);
     player.addEventListener('ended', () => { stopCanto(); bell(523, .04); });
-    player.addEventListener('error', () => { stopCanto(); toast('Il canto non si carica: serve la connessione a internet.', 4500); });
+    let riserva = false; const questo = player;
+    player.addEventListener('error', () => {
+      if (questo !== player) return; // un canto già fermato
+      if (!riserva) { riserva = true; player.src = mp3Commons(c); player.play().catch(() => {}); return; }
+      stopCanto(); toast('Il canto ora non si riesce a caricare. Riprova tra poco.', 4500);
+    });
     player.play().catch(() => {});
     duck(true);
     bCanti.textContent = '♪ ' + c.t.split(' ')[0].toLowerCase();
@@ -1714,7 +1721,7 @@
     showLibro(`<small class="lbl">canti · ${LIT.name}</small>` +
       '<div class="sec">per questo tempo</div><div class="list">' + now.map(id => item(canto(id))).join('') + '</div>' +
       '<div class="sec">altri canti</div><div class="list">' + CANTI.filter(c => !now.includes(c.id)).map(item).join('') + '</div>' +
-      '<p class="cred">Registrazioni libere da Wikimedia Commons: per ascoltarle serve la connessione.</p>' +
+      '<p class="cred">Registrazioni libere da Wikimedia Commons.</p>' +
       '<div class="opts">' + (playing ? '<button data-b="stop">ferma il canto</button>' : '') + '<button data-b="close">chiudi</button></div>');
   }
   function openCanto(id) {
